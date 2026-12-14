@@ -1,8 +1,11 @@
 "use client";
 
 import { UserButton } from "@clerk/nextjs";
+import { useQuery } from "convex/react";
 import Link from "next/link";
 import { useState } from "react";
+import { api } from "../../../convex/_generated/api";
+import { AdminTab } from "../../components/AdminTab";
 import { BrowseToolsTab } from "../../components/BrowseToolsTab";
 import { IncomingRequestsTab, MyRequestsTab } from "../../components/LoansTabs";
 import { MyListingsTab } from "../../components/MyListingsTab";
@@ -11,9 +14,10 @@ type DashboardTab =
   | "browse"
   | "my_listings"
   | "my_requests"
-  | "incoming_requests";
+  | "incoming_requests"
+  | "admin";
 
-const TABS: { id: DashboardTab; label: string }[] = [
+const BASE_TABS: { id: DashboardTab; label: string }[] = [
   { id: "browse", label: "Browse Tools" },
   { id: "my_listings", label: "My Listings" },
   { id: "my_requests", label: "My Requests" },
@@ -27,6 +31,14 @@ const isConfigured = Boolean(
 
 export default function DashboardPage() {
   const [activeTab, setActiveTab] = useState<DashboardTab>("browse");
+  const currentUser = useQuery(
+    api.users.currentUser,
+    isConfigured ? {} : "skip"
+  );
+  const isAdmin = currentUser?.role === "admin";
+  const tabs = isAdmin
+    ? [...BASE_TABS, { id: "admin" as const, label: "Admin" }]
+    : BASE_TABS;
 
   return (
     <div className="min-h-screen bg-stone-50 text-slate-900">
@@ -57,7 +69,7 @@ export default function DashboardPage() {
             aria-label="Dashboard tabs"
             className="-mb-px flex gap-6 overflow-x-auto"
           >
-            {TABS.map((tab) => {
+            {tabs.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
                 <button
@@ -133,6 +145,7 @@ export default function DashboardPage() {
               </p>
             </div>
           ))}
+        {activeTab === "admin" && isAdmin && isConfigured && <AdminTab />}
       </main>
     </div>
   );
