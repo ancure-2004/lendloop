@@ -39,8 +39,15 @@ async function createTool(
   asMember: Awaited<ReturnType<typeof seededTest>>["asAlice"],
   overrides: Partial<{
     name: string;
-    category: string;
-    condition: string;
+    category:
+      | "power_tools"
+      | "garden"
+      | "kitchen"
+      | "camping"
+      | "automotive"
+      | "electronics"
+      | "other";
+    condition: "like_new" | "good" | "fair";
     description: string;
   }> = {},
 ) {

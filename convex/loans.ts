@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import type { Id } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
 import { requireUser } from "./users";
 
@@ -40,8 +41,8 @@ type LoansDb = {
   insert: (
     table: "loans",
     value: Omit<LoanDoc, "_id" | "_creationTime">,
-  ) => Promise<string>;
-  patch: (id: string, value: LoanPatch) => Promise<void>;
+  ) => Promise<Id<"loans">>;
+  patch: (id: Id<"loans">, value: LoanPatch) => Promise<void>;
   query: (table: "loans") => {
     withIndex: (
       index: "by_tool_status" | "by_borrower" | "by_lender",
@@ -162,10 +163,10 @@ async function requireTransition(
 
 async function applyTransition(
   db: LoansDb,
-  loanId: string,
+  loanId: Id<"loans">,
   action: LoanAction,
   cancelReason?: string,
-): Promise<string> {
+): Promise<Id<"loans">> {
   const patch: LoanPatch = { status: loanTransitions[action].to };
   if (cancelReason !== undefined) {
     patch.cancelReason = cancelReason;

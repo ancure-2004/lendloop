@@ -3,6 +3,7 @@
 import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 import { api } from "../../convex/_generated/api";
+import type { Id } from "../../convex/_generated/dataModel";
 import {
   LOAN_STATUS_BADGE_CLASSES,
   LOAN_STATUS_LABELS,
@@ -10,8 +11,8 @@ import {
 } from "../lib/labels";
 
 interface LoanView {
-  _id: string;
-  toolId: string;
+  _id: Id<"loans">;
+  toolId: Id<"tools">;
   borrowerId: string;
   lenderId: string;
   startDate: string;
@@ -48,7 +49,7 @@ export function MyRequestsTab() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function handleCancel(loanId: string) {
+  async function handleCancel(loanId: Id<"loans">) {
     setError(null);
     setBusyId(loanId);
     try {
@@ -147,7 +148,7 @@ export function IncomingRequestsTab() {
   );
 
   async function runAction(
-    loanId: string,
+    loanId: Id<"loans">,
     action: () => Promise<unknown>,
     fallbackMessage: string,
   ) {

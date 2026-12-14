@@ -59,3 +59,7 @@ export const LOAN_STATUS_BADGE_CLASSES: Record<LoanStatus, string> = {
   returned: "bg-slate-100 text-slate-700 border-slate-200",
   cancelled: "bg-rose-50 text-rose-800 border-rose-200",
 };
+
+export function categoryImage(category: Category): string {
+  return `/assets/tools/${category}.png`;
+}

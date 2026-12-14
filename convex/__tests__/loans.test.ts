@@ -3,6 +3,7 @@ import { convexTest } from "convex-test";
 import { describe, expect, it } from "vitest";
 import schema from "../schema";
 import { api, internal } from "../_generated/api";
+import type { Id } from "../_generated/dataModel";
 
 const modules = import.meta.glob("../**/*.ts");
 
@@ -58,7 +59,7 @@ async function createTool(asLender: Session) {
 
 async function requestLoan(
   asBorrower: Session,
-  toolId: string,
+  toolId: Id<"tools">,
   startDate: string,
   endDate: string,
 ) {

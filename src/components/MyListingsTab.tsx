@@ -3,6 +3,7 @@
 import { useMutation, useQuery } from "convex/react";
 import { useState, type FormEvent } from "react";
 import { api } from "../../convex/_generated/api";
+import type { Id } from "../../convex/_generated/dataModel";
 import {
   AVAILABILITY_BADGE_CLASSES,
   AVAILABILITY_LABELS,
@@ -14,7 +15,7 @@ import {
 } from "../lib/labels";
 
 interface MyTool {
-  _id: string;
+  _id: Id<"tools">;
   name: string;
   category: Category;
   condition: Condition;
@@ -25,7 +26,7 @@ interface MyTool {
 type FormMode =
   | { kind: "closed" }
   | { kind: "add" }
-  | { kind: "edit"; toolId: string };
+  | { kind: "edit"; toolId: Id<"tools"> };
 
 const DEFAULT_CATEGORY: Category = "power_tools";
 const DEFAULT_CONDITION: Condition = "good";
@@ -111,7 +112,7 @@ export function MyListingsTab() {
     }
   }
 
-  async function handleDelete(toolId: string) {
+  async function handleDelete(toolId: Id<"tools">) {
     setError(null);
     setDeletingId(toolId);
     try {

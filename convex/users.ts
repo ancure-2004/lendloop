@@ -1,61 +1,15 @@
 import { v } from "convex/values";
-import { mutation, query, internalMutation } from "./_generated/server";
+import type { Doc } from "./_generated/dataModel";
+import {
+  internalMutation,
+  mutation,
+  query,
+  type MutationCtx,
+  type QueryCtx,
+} from "./_generated/server";
 
 type Role = "user" | "admin";
-
-type StoredUser = {
-  _id: string;
-  _creationTime: number;
-  subject: string;
-  email: string;
-  displayName: string;
-  role: Role;
-  isTrustedLender: boolean;
-};
-
-type Identity = {
-  subject: string;
-  email?: string | null;
-  name?: string | null;
-};
-
-type UserIndexQuery = {
-  unique: () => Promise<StoredUser | null>;
-};
-
-type UsersQuery = {
-  withIndex: (
-    indexName: "by_subject",
-    indexRange: (q: { eq: (field: "subject", value: string) => unknown }) => unknown,
-  ) => UserIndexQuery;
-  collect: () => Promise<StoredUser[]>;
-};
-
-type DbReader = {
-  query: (table: "users") => UsersQuery;
-  get: (id: string) => Promise<StoredUser | null>;
-};
-
-type DbWriter = DbReader & {
-  insert: (
-    table: "users",
-    value: Omit<StoredUser, "_id" | "_creationTime">,
-  ) => Promise<string>;
-  patch: (
-    id: string,
-    value: Partial<Omit<StoredUser, "_id" | "_creationTime">>,
-  ) => Promise<void>;
-};
-
-type ReadCtx = {
-  auth: { getUserIdentity: () => Promise<Identity | null> };
-  db: DbReader;
-};
-
-type WriteCtx = {
-  auth: { getUserIdentity: () => Promise<Identity | null> };
-  db: DbWriter;
-};
+type GuardCtx = QueryCtx | MutationCtx;
 
 const roleValidator = v.union(v.literal("user"), v.literal("admin"));
 
@@ -73,10 +27,10 @@ function parseAdminEmails(raw: string | undefined): Set<string> {
 
 function resolveRole(email: string): Role {
   const admins = parseAdminEmails(process.env.ADMIN_EMAILS);
-  return admins.has(email.toLowerCase()) ? "admin" : "user";
+  return admins.has(email.trim().toLowerCase()) ? "admin" : "user";
 }
 
-export async function requireUser(ctx: ReadCtx): Promise<StoredUser> {
+export async function requireUser(ctx: GuardCtx): Promise<Doc<"users">> {
   const identity = await ctx.auth.getUserIdentity();
   if (!identity) {
     throw new Error("Authentication required");
@@ -94,7 +48,7 @@ export async function requireUser(ctx: ReadCtx): Promise<StoredUser> {
   return user;
 }
 
-export async function requireAdmin(ctx: ReadCtx): Promise<StoredUser> {
+export async function requireAdmin(ctx: GuardCtx): Promise<Doc<"users">> {
   const user = await requireUser(ctx);
   if (user.role !== "admin") {
     throw new Error("Admin access required");
@@ -105,8 +59,7 @@ export async function requireAdmin(ctx: ReadCtx): Promise<StoredUser> {
 export const syncCurrentUser = mutation({
   args: {},
   handler: async (ctx) => {
-    const writeCtx = ctx as unknown as WriteCtx;
-    const identity = await writeCtx.auth.getUserIdentity();
+    const identity = await ctx.auth.getUserIdentity();
     if (!identity) {
       throw new Error("Authentication required");
     }
@@ -118,13 +71,13 @@ export const syncCurrentUser = mutation({
 
     const displayName = identity.name ?? email;
 
-    const existing = await writeCtx.db
+    const existing = await ctx.db
       .query("users")
       .withIndex("by_subject", (q) => q.eq("subject", identity.subject))
       .unique();
 
     if (existing) {
-      await writeCtx.db.patch(existing._id, {
+      await ctx.db.patch(existing._id, {
         email,
         displayName,
       });
@@ -132,7 +85,7 @@ export const syncCurrentUser = mutation({
     }
 
     const role = resolveRole(email);
-    const userId = await writeCtx.db.insert("users", {
+    const userId = await ctx.db.insert("users", {
       subject: identity.subject,
       email,
       displayName,
@@ -147,16 +100,15 @@ export const syncCurrentUser = mutation({
 export const currentUser = query({
   args: {},
   handler: async (ctx) => {
-    return await requireUser(ctx as unknown as ReadCtx);
+    return await requireUser(ctx);
   },
 });
 
 export const listMembers = query({
   args: {},
   handler: async (ctx) => {
-    const readCtx = ctx as unknown as ReadCtx;
-    await requireAdmin(readCtx);
-    const members = await readCtx.db.query("users").collect();
+    await requireAdmin(ctx);
+    const members = await ctx.db.query("users").collect();
     return members.map((m) => ({
       _id: m._id,
       displayName: m.displayName,
@@ -172,12 +124,11 @@ export const setRole = internalMutation({
     role: roleValidator,
   },
   handler: async (ctx, args) => {
-    const writeCtx = ctx as unknown as WriteCtx;
-    const user = await writeCtx.db.get(args.userId as unknown as string);
+    const user = await ctx.db.get(args.userId);
     if (!user) {
       throw new Error("Member not found");
     }
-    await writeCtx.db.patch(args.userId as unknown as string, { role: args.role });
+    await ctx.db.patch(args.userId, { role: args.role });
     return args.userId;
   },
 });
