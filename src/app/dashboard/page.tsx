@@ -79,7 +79,19 @@ export default function DashboardPage() {
       </header>
 
       <main className="mx-auto max-w-5xl px-6 py-8">
-        {activeTab === "browse" && <BrowseToolsTab />}
+        {activeTab === "browse" &&
+          (isConfigured ? (
+            <BrowseToolsTab />
+          ) : (
+            <div className="rounded-xl border border-stone-200 bg-white p-8 text-center">
+              <h2 className="text-base font-semibold text-slate-900">
+                Browse Tools
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Connect Convex and Clerk to browse available Tool Listings.
+              </p>
+            </div>
+          ))}
         {activeTab === "my_listings" && (
           <div className="rounded-xl border border-stone-200 bg-white p-8 text-center">
             <h2 className="text-base font-semibold text-slate-900">
