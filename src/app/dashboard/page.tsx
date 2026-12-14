@@ -4,6 +4,7 @@ import { UserButton } from "@clerk/nextjs";
 import Link from "next/link";
 import { useState } from "react";
 import { BrowseToolsTab } from "../../components/BrowseToolsTab";
+import { MyListingsTab } from "../../components/MyListingsTab";
 
 type DashboardTab =
   | "browse"
@@ -92,16 +93,19 @@ export default function DashboardPage() {
               </p>
             </div>
           ))}
-        {activeTab === "my_listings" && (
-          <div className="rounded-xl border border-stone-200 bg-white p-8 text-center">
-            <h2 className="text-base font-semibold text-slate-900">
-              My Listings
-            </h2>
-            <p className="mt-1 text-sm text-slate-600">
-              Manage your published Tool Listings here.
-            </p>
-          </div>
-        )}
+        {activeTab === "my_listings" &&
+          (isConfigured ? (
+            <MyListingsTab />
+          ) : (
+            <div className="rounded-xl border border-stone-200 bg-white p-8 text-center">
+              <h2 className="text-base font-semibold text-slate-900">
+                My Listings
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Manage your published Tool Listings here.
+              </p>
+            </div>
+          ))}
         {activeTab === "my_requests" && (
           <div className="rounded-xl border border-stone-200 bg-white p-8 text-center">
             <h2 className="text-base font-semibold text-slate-900">
