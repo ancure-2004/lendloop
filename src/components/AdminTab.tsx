@@ -3,6 +3,7 @@
 import { useMutation, useQuery } from "convex/react";
 import { useState } from "react";
 import { api } from "../../convex/_generated/api";
+import type { Id } from "../../convex/_generated/dataModel";
 import {
   CATEGORY_LABELS,
   CONDITION_LABELS,
@@ -26,14 +27,14 @@ interface AdminLoan {
 }
 
 interface AdminMember {
-  _id: string;
+  _id: Id<"users">;
   displayName: string;
   role: "admin" | "user" | string;
   isTrustedLender?: boolean;
 }
 
 interface AdminTool {
-  _id: string;
+  _id: Id<"tools">;
   name: string;
   category: Category | string;
   condition: Condition | string;
@@ -59,7 +60,7 @@ const STATUS_BADGE_STYLES: Record<string, string> = {
 export function AdminTab() {
   const loans = useQuery(api.admin.listAllLoans) as AdminLoan[] | undefined;
   const members = useQuery(api.users.listMembers) as AdminMember[] | undefined;
-  const tools = useQuery(api.tools.listBrowse) as AdminTool[] | undefined;
+  const tools = useQuery(api.tools.listBrowse, {}) as AdminTool[] | undefined;
 
   const toggleTrustedLender = useMutation(api.admin.toggleTrustedLender);
   const removeTool = useMutation(api.admin.removeTool);
@@ -67,7 +68,7 @@ export function AdminTab() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function handleToggleTrusted(userId: string, currentValue: boolean) {
+  async function handleToggleTrusted(userId: Id<"users">, currentValue: boolean) {
     setError(null);
     setBusyId(userId);
     try {
@@ -79,7 +80,7 @@ export function AdminTab() {
     }
   }
 
-  async function handleRemoveTool(toolId: string) {
+  async function handleRemoveTool(toolId: Id<"tools">) {
     setError(null);
     setBusyId(toolId);
     try {
