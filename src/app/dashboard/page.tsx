@@ -29,13 +29,20 @@ const isConfigured = Boolean(
     process.env.NEXT_PUBLIC_CONVEX_URL
 );
 
+function ConfiguredDashboard() {
+  const currentUser = useQuery(api.users.currentUser);
+  return <DashboardShell isAdmin={currentUser?.role === "admin"} />;
+}
+
 export default function DashboardPage() {
+  if (isConfigured) {
+    return <ConfiguredDashboard />;
+  }
+  return <DashboardShell isAdmin={false} />;
+}
+
+function DashboardShell({ isAdmin }: { isAdmin: boolean }) {
   const [activeTab, setActiveTab] = useState<DashboardTab>("browse");
-  const currentUser = useQuery(
-    api.users.currentUser,
-    isConfigured ? {} : "skip"
-  );
-  const isAdmin = currentUser?.role === "admin";
   const tabs = isAdmin
     ? [...BASE_TABS, { id: "admin" as const, label: "Admin" }]
     : BASE_TABS;
