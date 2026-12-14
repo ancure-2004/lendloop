@@ -4,6 +4,7 @@ import { UserButton } from "@clerk/nextjs";
 import Link from "next/link";
 import { useState } from "react";
 import { BrowseToolsTab } from "../../components/BrowseToolsTab";
+import { IncomingRequestsTab, MyRequestsTab } from "../../components/LoansTabs";
 import { MyListingsTab } from "../../components/MyListingsTab";
 
 type DashboardTab =
@@ -106,26 +107,32 @@ export default function DashboardPage() {
               </p>
             </div>
           ))}
-        {activeTab === "my_requests" && (
-          <div className="rounded-xl border border-stone-200 bg-white p-8 text-center">
-            <h2 className="text-base font-semibold text-slate-900">
-              My Requests
-            </h2>
-            <p className="mt-1 text-sm text-slate-600">
-              Track your outgoing Loan requests here.
-            </p>
-          </div>
-        )}
-        {activeTab === "incoming_requests" && (
-          <div className="rounded-xl border border-stone-200 bg-white p-8 text-center">
-            <h2 className="text-base font-semibold text-slate-900">
-              Incoming Requests
-            </h2>
-            <p className="mt-1 text-sm text-slate-600">
-              Review and approve incoming Loan requests for your Tool Listings.
-            </p>
-          </div>
-        )}
+        {activeTab === "my_requests" &&
+          (isConfigured ? (
+            <MyRequestsTab />
+          ) : (
+            <div className="rounded-xl border border-stone-200 bg-white p-8 text-center">
+              <h2 className="text-base font-semibold text-slate-900">
+                My Requests
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Track your outgoing Loan requests here.
+              </p>
+            </div>
+          ))}
+        {activeTab === "incoming_requests" &&
+          (isConfigured ? (
+            <IncomingRequestsTab />
+          ) : (
+            <div className="rounded-xl border border-stone-200 bg-white p-8 text-center">
+              <h2 className="text-base font-semibold text-slate-900">
+                Incoming Requests
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Review and approve incoming Loan requests for your Tool Listings.
+              </p>
+            </div>
+          ))}
       </main>
     </div>
   );
