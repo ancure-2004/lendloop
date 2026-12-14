@@ -8,6 +8,7 @@ import {
   AVAILABILITY_LABELS,
   CATEGORY_LABELS,
   CONDITION_LABELS,
+  categoryImage,
   type Availability,
   type Category,
   type Condition,
@@ -165,6 +166,14 @@ export function BrowseToolsTab() {
                 className="flex flex-col justify-between rounded-xl border border-stone-200 bg-white p-5"
               >
                 <div className="space-y-3">
+                  <div className="overflow-hidden rounded-lg border border-stone-200 bg-stone-100">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={categoryImage(tool.category)}
+                      alt={CATEGORY_LABELS[tool.category]}
+                      className="aspect-[16/9] w-full object-cover"
+                    />
+                  </div>
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h3 className="text-base font-semibold text-slate-900">
