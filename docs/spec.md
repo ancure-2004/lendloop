@@ -1,5 +1,7 @@
 # LendLoop - Locked Specification
 
+> See [GLOSSARY.md](../GLOSSARY.md) for canonical domain terms and [docs/specs/phase-1-core-app.md](./specs/phase-1-core-app.md) for the full Phase 1 specification.
+
 ## Stack
 - **App:** Next.js App Router, TypeScript, Tailwind CSS
 - **Auth:** Clerk
@@ -24,7 +26,7 @@
 - `requireUser` and `requireAdmin` guards on all queries and mutations.
 
 ## ACID State Machine
-- Transitions: `pending -> approved -> returned` or `pending -> declined`.
+- Transitions: `pending -> approved | declined | cancelled` and `approved -> returned | cancelled` (with optional `cancelReason`).
 - Serializable Convex mutation checks overlapping approved dates on `approve` to prevent double-booking.
 - Invalid transitions throw atomically.
 
