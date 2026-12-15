@@ -27,6 +27,9 @@ vi.mock("../../convex/_generated/api", () => ({
     tools: {
       listBrowse: "tools:listBrowse",
     },
+    automation: {
+      listFailedEvents: "automation:listFailedEvents",
+    },
   },
 }));
 
@@ -60,6 +63,8 @@ vi.mock("../components/MyListingsTab", () => ({
 vi.mock("../components/LoansTabs", () => ({
   MyRequestsTab: () => <div>MyRequestsTab</div>,
   IncomingRequestsTab: () => <div>IncomingRequestsTab</div>,
+  useLatestAutomationByLoan: () => new Map(),
+  AutomationActivityBadge: () => null,
 }));
 
 const toggleTrustedLenderMock = vi.fn();
