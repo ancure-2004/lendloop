@@ -6,4 +6,5 @@ node_modules/
 dist/
 coverage/
 next-env.d.ts
+tsconfig.tsbuildinfo
 *.tsbuildinfo

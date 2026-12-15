@@ -51,6 +51,9 @@ const conditionValidator = v.union(
 
 type RequireUserContext = Parameters<typeof requireUser>[0];
 
+const REMOVED_BY_LENDER = "Tool Listing removed by its Lender";
+const REMOVED_BY_ADMIN = "Tool Listing removed by an Admin";
+
 async function requireMember(ctx: unknown) {
   return await requireUser(ctx as RequireUserContext);
 }
@@ -237,7 +240,9 @@ export const remove = mutation({
     if (!tool) {
       throw new Error("Tool Listing not found");
     }
-    if (tool.ownerId !== user._id) {
+    const isLender = tool.ownerId === user._id;
+    if (!isLender && user.role !== "admin") {
+      // An Admin may remove any Lender's Tool Listing; everyone else may not.
       throw new Error("Only the Lender can remove this Tool Listing");
     }
 
@@ -252,11 +257,12 @@ export const remove = mutation({
       throw new Error("Cannot remove a Tool Listing with an active approved Loan");
     }
 
+    const cancelReason = isLender ? REMOVED_BY_LENDER : REMOVED_BY_ADMIN;
     for (const loan of loans) {
       if (loan.status === "pending") {
         await ctx.db.patch(loan._id, {
           status: "cancelled",
-          cancelReason: "Tool Listing removed by its Lender",
+          cancelReason,
         });
       }
     }
