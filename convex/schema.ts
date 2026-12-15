@@ -27,6 +27,8 @@ const loanStatus = v.union(
   v.literal("cancelled"),
 );
 
+const automationDirection = v.union(v.literal("outbound"), v.literal("inbound"));
+
 export default defineSchema({
   users: defineTable({
     subject: v.string(),
@@ -61,4 +63,17 @@ export default defineSchema({
     .index("by_lender", ["lenderId"])
     .index("by_borrower", ["borrowerId"])
     .index("by_tool_status", ["toolId", "status"]),
+
+  automationEvents: defineTable({
+    loanId: v.id("loans"),
+    eventType: v.string(),
+    direction: automationDirection,
+    status: v.string(),
+    reminderDate: v.optional(v.string()),
+    workflowName: v.optional(v.string()),
+    errorMessage: v.optional(v.string()),
+    createdAt: v.number(),
+  })
+    .index("by_loan", ["loanId"])
+    .index("by_loan_type_date", ["loanId", "eventType", "reminderDate"]),
 });
