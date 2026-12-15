@@ -8,7 +8,7 @@ import {
   drainScheduled,
   drainTrackedTests,
   trackTest,
-} from "./scheduled-functions";
+} from "../../test/scheduled-functions";
 
 const modules = import.meta.glob("../**/*.ts");
 

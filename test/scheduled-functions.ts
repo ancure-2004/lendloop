@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import type { TestConvexForDataModel } from "convex-test";
-import type { DataModel } from "../_generated/dataModel";
+import type { DataModel } from "../convex/_generated/dataModel";
 
 export type TestInstance = TestConvexForDataModel<DataModel>;
 
