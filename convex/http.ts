@@ -40,7 +40,12 @@ async function verifySignedRequest(
     path: new URL(request.url).pathname,
     rawBody,
     secret,
-    headers: Object.fromEntries(request.headers.entries()),
+    headers: {
+      "x-lendloop-signature":
+        request.headers.get("x-lendloop-signature") ?? undefined,
+      "x-lendloop-timestamp":
+        request.headers.get("x-lendloop-timestamp") ?? undefined,
+    },
   });
   return verified ? { ok: true, rawBody } : { ok: false };
 }

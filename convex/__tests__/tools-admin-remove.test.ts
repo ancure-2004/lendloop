@@ -3,7 +3,7 @@ import { convexTest } from "convex-test";
 import { afterEach, describe, expect, it } from "vitest";
 import schema from "../schema";
 import { api, internal } from "../_generated/api";
-import { drainTrackedTests, trackTest } from "./scheduled-functions";
+import { drainTrackedTests, trackTest } from "../../test/scheduled-functions";
 
 const modules = import.meta.glob("../**/*.ts");
 
