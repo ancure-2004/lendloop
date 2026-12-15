@@ -48,6 +48,10 @@ _Avoid_: stock, free/busy
 The unauthenticated read-only view showing only the name and **Category** of available **Tool Listing**s with zero **Member** details.
 _Avoid_: catalog, homepage feed, directory
 
+**Landing Page**:
+The unauthenticated entry view introducing LendLoop's neighborhood tool-lending purpose, **Loan** lifecycle, **Category** shelf preview, and trust guarantees, with clear paths to sign in or browse the **Public Board**.
+_Avoid_: marketing page, splash screen, home feed
+
 ### Borrowing and State
 
 **Loan**:
