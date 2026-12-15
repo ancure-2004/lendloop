@@ -9,6 +9,7 @@
  */
 
 import type * as admin from "../admin.js";
+import type * as automation from "../automation.js";
 import type * as health from "../health.js";
 import type * as loans from "../loans.js";
 import type * as seed from "../seed.js";
@@ -23,6 +24,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   admin: typeof admin;
+  automation: typeof automation;
   health: typeof health;
   loans: typeof loans;
   seed: typeof seed;
