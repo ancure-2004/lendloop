@@ -21,6 +21,74 @@ interface LoanView {
   cancelReason?: string;
 }
 
+export interface LatestAutomationEvent {
+  loanId: string;
+  eventType: "request_notification" | "overdue_reminder" | "workflow_error" | string;
+  status: "pending" | "sent" | "failed" | string;
+  createdAt: number;
+  reminderDate?: string;
+  errorMessage?: string;
+}
+
+function formatReminderDaysAgo(reminderDate: string | undefined, createdAt: number): string {
+  const todayUtc = new Date().toISOString().slice(0, 10);
+  const eventDate = reminderDate ?? new Date(createdAt).toISOString().slice(0, 10);
+  const todayMs = Date.parse(`${todayUtc}T00:00:00Z`);
+  const eventMs = Date.parse(`${eventDate}T00:00:00Z`);
+  const diffDays = Math.max(0, Math.round((todayMs - eventMs) / 86_400_000));
+  if (diffDays === 0) return "Reminder sent today";
+  if (diffDays === 1) return "Reminder sent 1 day ago";
+  return `Reminder sent ${diffDays} days ago`;
+}
+
+function getAutomationBadgeLabel(event: LatestAutomationEvent): string | null {
+  if (event.status === "failed" || event.eventType === "workflow_error") {
+    return "Automation failed";
+  }
+  if (event.eventType === "overdue_reminder") {
+    return formatReminderDaysAgo(event.reminderDate, event.createdAt);
+  }
+  if (event.eventType === "request_notification" && event.status === "sent") {
+    return "Notification sent";
+  }
+  return null;
+}
+
+export function useLatestAutomationByLoan(): Map<string, LatestAutomationEvent> {
+  const events = useQuery(api.automation.listLatestByLoan) as
+    | LatestAutomationEvent[]
+    | undefined;
+  const map = new Map<string, LatestAutomationEvent>();
+  if (events) {
+    for (const event of events) {
+      map.set(event.loanId, event);
+    }
+  }
+  return map;
+}
+
+export function AutomationActivityBadge({
+  event,
+}: {
+  event: LatestAutomationEvent | undefined;
+}) {
+  if (!event) return null;
+  const label = getAutomationBadgeLabel(event);
+  if (!label) return null;
+  const isFailure = event.status === "failed" || event.eventType === "workflow_error";
+  const badgeClasses = isFailure
+    ? "border-rose-200 bg-rose-50 text-rose-800"
+    : "border-sky-200 bg-sky-50 text-sky-800";
+  return (
+    <span
+      data-testid="automation-activity-badge"
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${badgeClasses}`}
+    >
+      {label}
+    </span>
+  );
+}
+
 function extractErrorMessage(err: unknown, fallback: string): string {
   if (err instanceof Error && err.message) {
     return err.message;
@@ -44,6 +112,7 @@ function isActionableStatus(status: LoanStatus): boolean {
 
 export function MyRequestsTab() {
   const loans = useQuery(api.loans.listMyRequests) as LoanView[] | undefined;
+  const latestByLoan = useLatestAutomationByLoan();
   const cancelLoan = useMutation(api.loans.cancel);
 
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -106,6 +175,7 @@ export function MyRequestsTab() {
                     {loan.startDate} - {loan.endDate}
                   </span>
                   <LoanStatusBadge status={loan.status} />
+                  <AutomationActivityBadge event={latestByLoan.get(loan._id)} />
                 </div>
                 {loan.cancelReason && (
                   <p className="text-xs text-slate-600">
@@ -136,6 +206,7 @@ export function MyRequestsTab() {
 
 export function IncomingRequestsTab() {
   const loans = useQuery(api.loans.listIncoming) as LoanView[] | undefined;
+  const latestByLoan = useLatestAutomationByLoan();
   const approveLoan = useMutation(api.loans.approve);
   const declineLoan = useMutation(api.loans.decline);
   const markReturnedLoan = useMutation(api.loans.markReturned);
@@ -209,6 +280,7 @@ export function IncomingRequestsTab() {
                       {loan.startDate} - {loan.endDate}
                     </span>
                     <LoanStatusBadge status={loan.status} />
+                    <AutomationActivityBadge event={latestByLoan.get(loan._id)} />
                   </div>
                   {loan.cancelReason && (
                     <p className="text-xs text-slate-600">

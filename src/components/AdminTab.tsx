@@ -11,6 +11,7 @@ import {
   type Condition,
   type LoanStatus,
 } from "../lib/labels";
+import { AutomationActivityBadge, useLatestAutomationByLoan } from "./LoansTabs";
 
 interface AdminLoan {
   _id: string;
@@ -41,6 +42,17 @@ interface AdminTool {
   lenderDisplayName?: string;
 }
 
+interface FailedAutomationEvent {
+  _id: string;
+  loanId: string;
+  eventType: string;
+  direction: string;
+  status: string;
+  workflowName?: string;
+  errorMessage?: string;
+  createdAt: number;
+}
+
 const LOAN_STATUS_LABELS: Record<string, string> = {
   pending: "Pending",
   approved: "Approved",
@@ -61,6 +73,10 @@ export function AdminTab() {
   const loans = useQuery(api.admin.listAllLoans) as AdminLoan[] | undefined;
   const members = useQuery(api.users.listMembers) as AdminMember[] | undefined;
   const tools = useQuery(api.tools.listBrowse, {}) as AdminTool[] | undefined;
+  const latestByLoan = useLatestAutomationByLoan();
+  const failedEvents = useQuery(api.automation.listFailedEvents) as
+    | FailedAutomationEvent[]
+    | undefined;
 
   const toggleTrustedLender = useMutation(api.admin.toggleTrustedLender);
   const removeTool = useMutation(api.admin.removeTool);
@@ -150,11 +166,14 @@ export function AdminTab() {
                         {loan.startDate} to {loan.endDate}
                       </td>
                       <td className="px-6 py-3">
-                        <span
-                          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${badgeStyle}`}
-                        >
-                          {LOAN_STATUS_LABELS[loan.status] ?? loan.status}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${badgeStyle}`}
+                          >
+                            {LOAN_STATUS_LABELS[loan.status] ?? loan.status}
+                          </span>
+                          <AutomationActivityBadge event={latestByLoan.get(loan._id)} />
+                        </div>
                       </td>
                       <td className="px-6 py-3 text-slate-600">
                         {loan.cancelReason ?? "-"}
@@ -165,6 +184,53 @@ export function AdminTab() {
               </tbody>
             </table>
           </div>
+        )}
+      </section>
+
+      <section className="rounded-xl border border-stone-200 bg-white">
+        <div className="border-b border-stone-200 px-6 py-4">
+          <h2 className="text-base font-semibold text-slate-900">
+            Failed Workflow Runs
+          </h2>
+          <p className="mt-0.5 text-sm text-slate-600">
+            Recent n8n automation errors and failed outbound notifications.
+          </p>
+        </div>
+
+        {failedEvents === undefined ? (
+          <div className="px-6 py-8 text-sm text-slate-500">
+            Loading failed workflow runs...
+          </div>
+        ) : failedEvents.length === 0 ? (
+          <div className="px-6 py-8 text-sm text-slate-500">
+            No failed workflow runs.
+          </div>
+        ) : (
+          <ul className="divide-y divide-stone-200">
+            {failedEvents.map((event) => (
+              <li
+                key={event._id}
+                className="flex flex-col gap-1 px-6 py-4 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-medium text-slate-900">
+                      {event.workflowName ?? event.eventType}
+                    </span>
+                    <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-800">
+                      Failed
+                    </span>
+                  </div>
+                  <p className="text-xs text-rose-700">
+                    {event.errorMessage ?? "Unknown error"}
+                  </p>
+                </div>
+                <span className="text-xs tabular-nums text-slate-500">
+                  {new Date(event.createdAt).toLocaleString()}
+                </span>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
 
