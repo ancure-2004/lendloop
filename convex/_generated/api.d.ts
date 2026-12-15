@@ -11,6 +11,8 @@
 import type * as admin from "../admin.js";
 import type * as automation from "../automation.js";
 import type * as health from "../health.js";
+import type * as hmac from "../hmac.js";
+import type * as http from "../http.js";
 import type * as loans from "../loans.js";
 import type * as seed from "../seed.js";
 import type * as tools from "../tools.js";
@@ -26,6 +28,8 @@ declare const fullApi: ApiFromModules<{
   admin: typeof admin;
   automation: typeof automation;
   health: typeof health;
+  hmac: typeof hmac;
+  http: typeof http;
   loans: typeof loans;
   seed: typeof seed;
   tools: typeof tools;
