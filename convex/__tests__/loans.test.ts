@@ -1,9 +1,10 @@
 /// <reference types="vite/client" />
 import { convexTest } from "convex-test";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import schema from "../schema";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
+import { drainTrackedTests, trackTest } from "./scheduled-functions";
 
 const modules = import.meta.glob("../**/*.ts");
 
@@ -32,7 +33,7 @@ function isoDateWithOffset(days: number): string {
 }
 
 async function seededTest() {
-  const t = convexTest(schema, modules);
+  const t = trackTest(convexTest(schema, modules));
   const asAlice = t.withIdentity(aliceIdentity);
   const asBob = t.withIdentity(bobIdentity);
   const asCarol = t.withIdentity(carolIdentity);
@@ -47,6 +48,8 @@ async function seededTest() {
 
 type Seeded = Awaited<ReturnType<typeof seededTest>>;
 type Session = Seeded["asAlice"];
+
+afterEach(drainTrackedTests);
 
 async function createTool(asLender: Session) {
   return await asLender.mutation(api.tools.create, {

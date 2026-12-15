@@ -1,11 +1,18 @@
 import { v } from "convex/values";
+import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { mutation, query } from "./_generated/server";
+import { mutation, query, type MutationCtx } from "./_generated/server";
 import { requireUser } from "./users";
 
 type LoanStatus = "pending" | "approved" | "declined" | "returned" | "cancelled";
 
 type LoanAction = "approve" | "decline" | "markReturned" | "cancel";
+
+type LoanLifecycleAction = LoanAction | "request";
+
+type NotificationTarget = {
+  recipientRole: "borrower" | "lender";
+};
 
 type LoanDoc = {
   _id: string;
@@ -100,6 +107,19 @@ const loanTransitions: Record<LoanAction, Transition> = {
 
 const isoDatePattern = /^\d{4}-\d{2}-\d{2}$/;
 
+/**
+ * Who hears about each Loan lifecycle change. A request notifies the Lender
+ * that there is something to review; every decision or status change after
+ * that notifies the Borrower.
+ */
+const notificationTargets: Record<LoanLifecycleAction, NotificationTarget> = {
+  request: { recipientRole: "lender" },
+  approve: { recipientRole: "borrower" },
+  decline: { recipientRole: "borrower" },
+  markReturned: { recipientRole: "borrower" },
+  cancel: { recipientRole: "borrower" },
+};
+
 function loansDb(ctx: unknown): LoansDb {
   return (ctx as { db: LoansDb }).db;
 }
@@ -175,6 +195,23 @@ async function applyTransition(
   return loanId;
 }
 
+/**
+ * Hands the change to the n8n dispatch action on a fresh transaction. The
+ * action records a skipped/failed event instead of throwing, so scheduling
+ * this never blocks or rolls back the Loan mutation.
+ */
+async function scheduleLoanEvent(
+  ctx: MutationCtx,
+  loanId: Id<"loans">,
+  action: LoanLifecycleAction,
+): Promise<void> {
+  await ctx.scheduler.runAfter(0, internal.automation.dispatchLoanEvent, {
+    loanId,
+    eventType: "request_notification",
+    recipientRole: notificationTargets[action].recipientRole,
+  });
+}
+
 export const request = mutation({
   args: {
     toolId: v.id("tools"),
@@ -202,7 +239,7 @@ export const request = mutation({
       throw new Error("endDate must be on or after startDate");
     }
 
-    return await db.insert("loans", {
+    const loanId = await db.insert("loans", {
       toolId: args.toolId,
       lenderId: tool.ownerId,
       borrowerId: borrower._id,
@@ -210,6 +247,8 @@ export const request = mutation({
       endDate,
       status: "pending",
     });
+    await scheduleLoanEvent(ctx, loanId, "request");
+    return loanId;
   },
 });
 
@@ -238,7 +277,9 @@ export const approve = mutation({
       throw new Error("This Tool Listing is already booked for those dates");
     }
 
-    return await applyTransition(db, args.loanId, "approve");
+    const loanId = await applyTransition(db, args.loanId, "approve");
+    await scheduleLoanEvent(ctx, loanId, "approve");
+    return loanId;
   },
 });
 
@@ -249,7 +290,9 @@ export const decline = mutation({
   handler: async (ctx, args) => {
     const db = loansDb(ctx);
     await requireTransition(ctx, db, args.loanId, "decline");
-    return await applyTransition(db, args.loanId, "decline");
+    const loanId = await applyTransition(db, args.loanId, "decline");
+    await scheduleLoanEvent(ctx, loanId, "decline");
+    return loanId;
   },
 });
 
@@ -260,7 +303,9 @@ export const markReturned = mutation({
   handler: async (ctx, args) => {
     const db = loansDb(ctx);
     await requireTransition(ctx, db, args.loanId, "markReturned");
-    return await applyTransition(db, args.loanId, "markReturned");
+    const loanId = await applyTransition(db, args.loanId, "markReturned");
+    await scheduleLoanEvent(ctx, loanId, "markReturned");
+    return loanId;
   },
 });
 
@@ -273,7 +318,9 @@ export const cancel = mutation({
     const db = loansDb(ctx);
     await requireTransition(ctx, db, args.loanId, "cancel");
     const cancelReason = args.cancelReason?.trim() || undefined;
-    return await applyTransition(db, args.loanId, "cancel", cancelReason);
+    const loanId = await applyTransition(db, args.loanId, "cancel", cancelReason);
+    await scheduleLoanEvent(ctx, loanId, "cancel");
+    return loanId;
   },
 });
 
