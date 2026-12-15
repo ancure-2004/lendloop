@@ -1,0 +1,70 @@
+{
+  "name": "LendLoop Error Handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "error-trigger",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst err = $input.first().json;\nconst workflowName = err.workflow?.name || 'unknown';\nconst errorMessage = err.execution?.error?.message || 'Unknown n8n workflow error';\nconst loanId = err.loanId || err.execution?.data?.resultData?.runData?.['Webhook Trigger']?.[0]?.data?.main?.[0]?.[0]?.json?.body?.loanId || '';\nconsole.error('[LendLoop n8n Error]', { workflowName, loanId, errorMessage });\nif (!loanId) { return []; }\nconst body = JSON.stringify({ loanId, workflowName, errorMessage });\nconst timestamp = String(Math.floor(Date.now() / 1000));\nconst secret = $env.N8N_SHARED_SECRET || '';\nconst canonical = `${timestamp}.POST./api/n8n/error.${body}`;\nconst signature = crypto.createHmac('sha256', secret).update(canonical).digest('hex');\nreturn [{ json: { body, timestamp, signature } }];"
+      },
+      "id": "sign-error-payload",
+      "name": "Log and Sign Error",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.LENDLOOP_CONVEX_SITE_URL + '/api/n8n/error' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-LendLoop-Timestamp",
+              "value": "={{ $json.timestamp }}"
+            },
+            {
+              "name": "X-LendLoop-Signature",
+              "value": "={{ $json.signature }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {}
+      },
+      "id": "post-error-convex",
+      "name": "Report Error to Convex",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "position": [680, 300]
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [[{ "node": "Log and Sign Error", "type": "main", "index": 0 }]]
+    },
+    "Log and Sign Error": {
+      "main": [[{ "node": "Report Error to Convex", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

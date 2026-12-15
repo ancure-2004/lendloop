@@ -1,0 +1,89 @@
+{
+  "name": "LendLoop Request Notification",
+  "nodes": [
+    {
+      "id": "webhook-trigger",
+      "name": "Loan Event Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lendloop-loan-event",
+        "responseMode": "onReceived",
+        "options": {}
+      }
+    },
+    {
+      "id": "prepare-notification",
+      "name": "Prepare Notification",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300],
+      "parameters": {
+        "jsCode": "const payload = $input.first().json.body ?? $input.first().json;\nconst webhookUrl = $env.NOTIFICATION_WEBHOOK_URL || '';\nconsole.log('[LendLoop] Loan event received:', JSON.stringify(payload));\nreturn [{ json: { payload, hasWebhook: webhookUrl.trim().length > 0 } }];"
+      }
+    },
+    {
+      "id": "check-webhook-url",
+      "name": "Has Notification Webhook?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [680, 300],
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.hasWebhook }}",
+              "value2": true
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "send-notification",
+      "name": "Forward Notification Webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [920, 220],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.NOTIFICATION_WEBHOOK_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "mock-log",
+      "name": "Mock Notification Log",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [920, 400],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Loan Event Webhook": {
+      "main": [[{ "node": "Prepare Notification", "type": "main", "index": 0 }]]
+    },
+    "Prepare Notification": {
+      "main": [[{ "node": "Has Notification Webhook?", "type": "main", "index": 0 }]]
+    },
+    "Has Notification Webhook?": {
+      "main": [
+        [{ "node": "Forward Notification Webhook", "type": "main", "index": 0 }],
+        [{ "node": "Mock Notification Log", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "LendLoop Error Handler"
+  }
+}
