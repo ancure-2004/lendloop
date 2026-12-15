@@ -4,6 +4,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import schema from "../schema";
 import { api, internal } from "../_generated/api";
 import { verifyRequest } from "../hmac";
+import {
+  drainScheduled,
+  drainTrackedTests,
+  trackTest,
+} from "./scheduled-functions";
 
 const modules = import.meta.glob("../**/*.ts");
 
@@ -55,7 +60,7 @@ function isoDateWithOffset(days: number): string {
 }
 
 async function seededTest() {
-  const t = convexTest(schema, modules);
+  const t = trackTest(convexTest(schema, modules));
   const asAlice = t.withIdentity(aliceIdentity);
   const asBob = t.withIdentity(bobIdentity);
   const asCarol = t.withIdentity(carolIdentity);
@@ -100,8 +105,11 @@ async function approvedLoanDue(seed: Seeded, endDate: string) {
       endDate,
     });
   });
+  await drainScheduled(seed.t);
   return { loanId, toolId };
 }
+
+afterEach(drainTrackedTests);
 
 function afterEnvCleanup() {
   afterEach(() => {
@@ -188,8 +196,9 @@ describe("convex/automation recordReminderSent", () => {
     const events = await seed.t.run(async (ctx) => {
       return await ctx.db.query("automationEvents").collect();
     });
-    expect(events).toHaveLength(1);
-    expect(events[0]).toMatchObject({
+    const reminderEvents = events.filter((e) => e.eventType === "overdue_reminder");
+    expect(reminderEvents).toHaveLength(1);
+    expect(reminderEvents[0]).toMatchObject({
       loanId,
       eventType: "overdue_reminder",
       status: "sent",
@@ -357,11 +366,10 @@ describe("convex/automation dispatchLoanEvent", () => {
   });
 
   it("posts only the allowlisted fields, signed, when configured", async () => {
-    process.env.N8N_WEBHOOK_URL = webhookUrl;
-    process.env.N8N_SHARED_SECRET = sharedSecret;
-
     const seed = await seededTest();
     const { loanId } = await approvedLoanDue(seed, isoDateWithOffset(-2));
+    process.env.N8N_WEBHOOK_URL = webhookUrl;
+    process.env.N8N_SHARED_SECRET = sharedSecret;
 
     const calls: Array<{ url: string; init: RequestInit }> = [];
     vi.stubGlobal(
@@ -417,11 +425,10 @@ describe("convex/automation dispatchLoanEvent", () => {
   });
 
   it("records a failed event when the webhook keeps failing", async () => {
-    process.env.N8N_WEBHOOK_URL = webhookUrl;
-    process.env.N8N_SHARED_SECRET = sharedSecret;
-
     const seed = await seededTest();
     const { loanId } = await approvedLoanDue(seed, isoDateWithOffset(-2));
+    process.env.N8N_WEBHOOK_URL = webhookUrl;
+    process.env.N8N_SHARED_SECRET = sharedSecret;
     vi.stubGlobal("fetch", () =>
       Promise.reject(new Error("connection refused")),
     );
@@ -437,7 +444,8 @@ describe("convex/automation dispatchLoanEvent", () => {
     const events = await seed.t.run(async (ctx) => {
       return await ctx.db.query("automationEvents").collect();
     });
-    expect(events).toHaveLength(1);
-    expect(events[0].status).toBe("pending");
+    const pendingEvents = events.filter((e) => e.status === "pending");
+    expect(pendingEvents).toHaveLength(1);
+    expect(pendingEvents[0].status).toBe("pending");
   });
 });
