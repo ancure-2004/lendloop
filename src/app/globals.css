@@ -6,7 +6,12 @@
   --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
-:root {
+html,
+body {
+  background: #f6f3ec;
+  color: var(--ink-primary);
+  overflow-x: clip;
+}
   /* Surface tokens */
   --surface-canvas: #fafaf9;
   --surface-card: #ffffff;

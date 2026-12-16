@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { SignInButton, useAuth } from "@clerk/nextjs";
@@ -26,110 +26,53 @@ const FEATURED_CATEGORIES: Category[] = [
   "electronics",
 ];
 
-const LIFECYCLE_STEPS = [
+const WALKTHROUGH_STEPS = [
   {
-    step: "01",
+    num: "01 / SPOT IT",
     title: "Browse",
     description:
-      "Explore available Tool Listings on the Public Board by Category with zero neighbor contact details exposed.",
+      "See real tools available on your block without creating an account first. No endless feeds, just what is ready to borrow.",
   },
   {
-    step: "02",
+    num: "02 / LOCK DATES",
     title: "Request exact dates",
     description:
-      "Sign in as a Member to submit a Loan request for the exact date range you need.",
+      "Pick your dates. Never double-booked—already-approved dates are automatically locked out.",
   },
   {
-    step: "03",
+    num: "03 / PICK IT UP",
+    title: "Follow the pin down the street",
+    description:
+      "Once approved, get the exact pickup pin and walking route to your neighbor's door with a handover code.",
+  },
+  {
+    num: "04 / RETURN",
     title: "Borrow & return",
     description:
-      "Every approval runs an atomic Overlap Check so no two Loans ever double-book the same tool.",
+      "Once your project is done, mark the loan returned so the next neighbor can book it right away.",
   },
 ];
-
-const NEIGHBORHOOD_STATS = [
-  {
-    value: "13 min",
-    label: "Average lifetime use of a household power drill",
-  },
-  {
-    value: "0 PII",
-    label: "Neighbor names or contacts shown on the Public Board",
-  },
-  {
-    value: "100%",
-    label: "Atomic Overlap Check on every approved Loan",
-  },
-];
-
-function PrimaryCta({
-  isSignedIn,
-  hasClerk,
-  label = "Sign in to lend or borrow",
-}: {
-  isSignedIn: boolean;
-  hasClerk: boolean;
-  label?: string;
-}) {
-  if (isSignedIn) {
-    return (
-      <Link
-        href="/dashboard"
-        className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-emerald-700 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-800"
-      >
-        Go to Dashboard
-      </Link>
-    );
-  }
-
-  if (hasClerk) {
-    return (
-      <SignInButton mode="modal">
-        <button
-          type="button"
-          className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-emerald-700 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-800"
-        >
-          {label}
-        </button>
-      </SignInButton>
-    );
-  }
-
-  return (
-    <Link
-      href="/dashboard"
-      className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-emerald-700 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-emerald-800"
-    >
-      {label}
-    </Link>
-  );
-}
 
 function LandingPageContent({
-  tools,
   isSignedIn,
   hasClerk,
+  tools,
 }: {
-  tools: PublicToolItem[] | undefined;
   isSignedIn: boolean;
   hasClerk: boolean;
+  tools: PublicToolItem[] | undefined;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const [activeStep, setActiveStep] = useState(0);
+  const [hoverImg, setHoverImg] = useState<string | null>(null);
+  const [hoverPos, setHoverPos] = useState({ x: 0, y: 0 });
 
   const categoryCounts = useMemo(() => {
-    const counts: Record<Category, number> = {
-      power_tools: 0,
-      garden: 0,
-      kitchen: 0,
-      camping: 0,
-      automotive: 0,
-      electronics: 0,
-      other: 0,
-    };
-    if (!tools) return counts;
-    for (const tool of tools) {
-      if (tool.category in counts) {
-        counts[tool.category] += 1;
+    const counts: Record<string, number> = {};
+    for (const cat of FEATURED_CATEGORIES) counts[cat] = 0;
+    if (tools) {
+      for (const tool of tools) {
+        if (tool.category in counts) counts[tool.category] += 1;
       }
     }
     return counts;
@@ -138,299 +81,271 @@ function LandingPageContent({
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
     const mm = gsap.matchMedia();
-
-    mm.add("(prefers-reduced-motion: no-preference)", () => {
-      const heroImage = rootRef.current?.querySelector("[data-hero-parallax]");
-      if (heroImage) {
-        gsap.to(heroImage, {
-          yPercent: 10,
-          ease: "none",
-          scrollTrigger: {
-            trigger: heroImage,
-            start: "top bottom",
-            end: "bottom top",
-            scrub: true,
-          },
-        });
-      }
-
-      const lifecycleCards = rootRef.current?.querySelectorAll(
-        "[data-lifecycle-step]"
-      );
-      if (lifecycleCards && lifecycleCards.length > 0) {
+    if (mm && typeof mm.add === "function") {
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
         gsap.fromTo(
-          lifecycleCards,
-          { opacity: 0, y: 20 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.6,
-            stagger: 0.15,
-            scrollTrigger: {
-              trigger: "[data-testid='section-lifecycle']",
-              start: "top 80%",
-            },
-          }
+          ".hero-stagger",
+          { y: 20, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.7, stagger: 0.08, ease: "power2.out" }
         );
-      }
-    });
-
+      });
+    }
     return () => {
-      mm.revert();
+      if (mm && typeof mm.revert === "function") mm.revert();
     };
   }, []);
 
+  const primaryCta = isSignedIn ? (
+    <Link
+      href="/dashboard"
+      className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-emerald-700 px-7 py-3 text-sm font-medium text-white transition-colors hover:bg-emerald-800"
+    >
+      Go to Dashboard
+    </Link>
+  ) : hasClerk ? (
+    <SignInButton mode="modal">
+      <button
+        type="button"
+        className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-emerald-700 px-7 py-3 text-sm font-medium text-white transition-colors hover:bg-emerald-800"
+      >
+        Sign in to lend or borrow
+      </button>
+    </SignInButton>
+  ) : (
+    <Link
+      href="/dashboard"
+      className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-emerald-700 px-7 py-3 text-sm font-medium text-white transition-colors hover:bg-emerald-800"
+    >
+      Sign in to lend or borrow
+    </Link>
+  );
+
   return (
-    <div ref={rootRef} className="min-h-screen bg-stone-50 text-slate-900">
+    <div ref={rootRef} className="min-h-screen bg-[#f6f3ec] text-slate-900">
       <SiteNavbar />
 
-      <main>
-        {/* 1. Warm Editorial Hero */}
-        <section className="mx-auto max-w-6xl px-6 py-16 sm:py-24">
-          <div className="grid items-center gap-12 lg:grid-cols-12">
-            <div className="lg:col-span-7">
-              <p className="text-xs font-semibold uppercase tracking-widest text-emerald-800">
-                Neighborhood Tool Lending
-              </p>
-              <h1
-                className="mt-4 text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl lg:text-6xl"
-                style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
-              >
-                Borrow the right tool from a neighbor, not a warehouse.
-              </h1>
-              <p className="mt-6 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
-                LendLoop connects neighbors to share quality tools with
-                date-certain Loans, atomic Overlap Checks, and zero public
-                personal details.
-              </p>
-              <div className="mt-8 flex flex-wrap items-center gap-4">
-                <PrimaryCta isSignedIn={isSignedIn} hasClerk={hasClerk} />
-                <Link
-                  href="/board"
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-stone-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-800 transition-colors hover:bg-stone-100"
-                >
-                  Browse Public Board
-                </Link>
-              </div>
-            </div>
-
-            <div className="lg:col-span-5">
-              <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-stone-200 bg-stone-100 shadow-sm">
-                <Image
-                  src="/assets/hero-workshop.png"
-                  alt="Warm neighborhood workshop with organized hand and power tools"
-                  fill
-                  data-hero-parallax
-                  className="object-cover"
-                  priority
-                  sizes="(max-width: 1024px) 100vw, 40vw"
-                />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 2. Neighborhood Case Stat Story */}
-        <section
-          data-testid="section-stats"
-          className="border-y border-stone-200 bg-white py-14"
+      {/* ACT 1: LIVING LOOP HERO */}
+      <section className="relative flex min-h-[82vh] items-center justify-center overflow-hidden px-6 py-20">
+        <svg
+          className="pointer-events-none absolute w-[min(520px,78vw)] opacity-10"
+          viewBox="0 0 36 22"
+          fill="none"
+          stroke="#08241b"
+          strokeWidth="5.5"
+          strokeLinecap="round"
+          aria-hidden="true"
         >
-          <div className="mx-auto max-w-6xl px-6">
-            <div className="grid gap-8 sm:grid-cols-3">
-              {NEIGHBORHOOD_STATS.map((stat) => (
-                <div key={stat.label} className="border-l-2 border-emerald-700 pl-5">
-                  <p
-                    className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl"
-                    style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
-                  >
-                    {stat.value}
-                  </p>
-                  <p className="mt-2 text-sm text-slate-600">{stat.label}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
+          <path d="M4 17C4 9.5 11 5 18 11C25 17 32 12.5 32 5" />
+        </svg>
 
-        {/* 3. GSAP ScrollTrigger Loan Lifecycle Walkthrough */}
-        <section
-          data-testid="section-lifecycle"
-          className="mx-auto max-w-6xl px-6 py-20"
-        >
-          <div className="max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-widest text-emerald-800">
-              How a Loan Works
-            </p>
-            <h2
-              className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl"
-              style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
-            >
-              Three quiet steps from shelf to project and back.
-            </h2>
-          </div>
-
-          <div className="mt-10 grid gap-6 md:grid-cols-3">
-            {LIFECYCLE_STEPS.map((item) => (
-              <div
-                key={item.step}
-                data-lifecycle-step
-                className="rounded-xl border border-stone-200 bg-white p-6"
-              >
-                <span className="font-mono text-xs font-semibold text-emerald-800">
-                  STEP {item.step}
-                </span>
-                <h3 className="mt-3 text-lg font-semibold text-slate-900">
-                  {item.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                  {item.description}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* 4. Zero-PII Categories on the Shelf */}
-        <section
-          data-testid="section-categories"
-          className="border-t border-stone-200 bg-stone-100/70 py-20"
-        >
-          <div className="mx-auto max-w-6xl px-6">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-widest text-emerald-800">
-                  Categories on the Shelf
-                </p>
-                <h2
-                  className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl"
-                  style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
-                >
-                  Live availability, zero Member PII.
-                </h2>
-              </div>
-              <Link
-                href="/board"
-                className="text-sm font-medium text-emerald-800 underline-offset-4 hover:underline"
-              >
-                View full Public Board &rarr;
-              </Link>
-            </div>
-
-            <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {FEATURED_CATEGORIES.map((category) => {
-                const count = categoryCounts[category];
-                return (
-                  <Link
-                    key={category}
-                    href="/board"
-                    className="group overflow-hidden rounded-xl border border-stone-200 bg-white transition-shadow hover:shadow-md"
-                  >
-                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-stone-100">
-                      <Image
-                        src={categoryImage(category)}
-                        alt={CATEGORY_LABELS[category]}
-                        fill
-                        className="object-cover transition-transform duration-300 group-hover:scale-105"
-                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                      />
-                    </div>
-                    <div className="flex items-center justify-between p-4">
-                      <span className="font-medium text-slate-900">
-                        {CATEGORY_LABELS[category]}
-                      </span>
-                      <span className="font-mono text-xs tabular-nums text-emerald-800">
-                        {count} available
-                      </span>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-
-        {/* 5. Deep Forest-Slate Trust & Architecture Contrast Band */}
-        <section
-          data-testid="section-trust"
-          className="bg-emerald-950 py-20 text-stone-100"
-        >
-          <div className="mx-auto max-w-6xl px-6">
-            <div className="grid gap-10 lg:grid-cols-2 lg:items-center">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-widest text-emerald-300">
-                  Trust &amp; Architecture
-                </p>
-                <h2
-                  className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl"
-                  style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
-                >
-                  Built for neighbor privacy and conflict-free Loans.
-                </h2>
-                <p className="mt-4 text-base leading-relaxed text-emerald-100/80">
-                  The Public Board exposes only tool names and Categories.
-                  Member identities stay behind authenticated sessions, and
-                  every Loan approval executes an atomic Overlap Check.
-                </p>
-              </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="rounded-xl border border-emerald-800/80 bg-emerald-900/40 p-5">
-                  <h3 className="text-sm font-semibold text-white">
-                    Zero-PII Public Board
-                  </h3>
-                  <p className="mt-2 text-xs leading-relaxed text-emerald-100/80">
-                    Unauthenticated visitors never see Lender names, emails, or
-                    street addresses.
-                  </p>
-                </div>
-                <div className="rounded-xl border border-emerald-800/80 bg-emerald-900/40 p-5">
-                  <h3 className="text-sm font-semibold text-white">
-                    Atomic Overlap Check
-                  </h3>
-                  <p className="mt-2 text-xs leading-relaxed text-emerald-100/80">
-                    Transactional date-range validation prevents double-booking
-                    when two Borrowers request the same dates.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Closing CTA */}
-        <section className="mx-auto max-w-6xl px-6 py-20 text-center">
-          <h2
-            className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl"
-            style={{ fontFamily: "var(--font-fraunces), Georgia, serif" }}
-          >
-            Ready to share a shelf with your block?
-          </h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm text-slate-600 sm:text-base">
-            Sign in to list a tool or request a Loan, or browse what is
-            available right now.
+        <div className="relative z-10 mx-auto max-w-3xl text-center">
+          <h1 className="hero-stagger font-serif text-5xl leading-[0.98] tracking-tight text-slate-900 sm:text-7xl">
+            Your block already <em className="italic text-[#d95d39]">owns</em>{" "}
+            the drill.
+          </h1>
+          <p className="hero-stagger mx-auto mt-6 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
+            Borrow quality tools from neighbors down the street with
+            date-certain bookings and zero public personal details.
           </p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-            <PrimaryCta isSignedIn={isSignedIn} hasClerk={hasClerk} />
+          <div className="hero-stagger mt-8 flex flex-wrap items-center justify-center gap-3">
+            {primaryCta}
             <Link
               href="/board"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-md border border-stone-300 bg-white px-5 py-2.5 text-sm font-medium text-slate-800 transition-colors hover:bg-stone-100"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-stone-300 bg-[#fcfbf7] px-7 py-3 text-sm font-medium text-slate-900 transition-colors hover:border-slate-900"
             >
               Browse Public Board
             </Link>
           </div>
-        </section>
-      </main>
+        </div>
+      </section>
 
-      <footer className="border-t border-stone-200 bg-white py-8">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 text-xs text-slate-500 sm:flex-row">
-          <span>LendLoop &mdash; Neighborhood Tool Lending</span>
-          <div className="flex items-center gap-6">
-            <Link href="/board" className="hover:text-slate-900">
-              Public Board
-            </Link>
-            <Link href="/dashboard" className="hover:text-slate-900">
-              Dashboard
+      {/* ACT 2: STICKY IPHONE WALKTHROUGH */}
+      <section data-testid="section-lifecycle" className="border-t border-stone-200 bg-[#fcfbf7] py-20">
+        <div className="mx-auto max-w-6xl px-6">
+          <h2 className="max-w-xl font-serif text-3xl leading-tight tracking-tight text-slate-900 sm:text-5xl">
+            Four quiet steps from shelf to project and back.
+          </h2>
+
+          <div className="mt-14 grid items-start gap-12 lg:grid-cols-2">
+            <div className="space-y-12">
+              {WALKTHROUGH_STEPS.map((s, idx) => (
+                <button
+                  key={s.num}
+                  type="button"
+                  onClick={() => setActiveStep(idx)}
+                  onMouseEnter={() => setActiveStep(idx)}
+                  className={`block w-full border-l-2 pl-6 text-left transition-opacity ${
+                    activeStep === idx
+                      ? "border-[#d95d39] opacity-100"
+                      : "border-stone-200 opacity-50 hover:opacity-80"
+                  }`}
+                >
+                  <span className="font-mono text-xs text-[#d95d39]">
+                    {s.num}
+                  </span>
+                  <h3 className="mt-2 font-serif text-2xl text-slate-900">
+                    {s.title}
+                  </h3>
+                  <p className="mt-2 max-w-md text-sm leading-relaxed text-slate-600">
+                    {s.description}
+                  </p>
+                </button>
+              ))}
+            </div>
+
+            <div className="sticky top-28 flex justify-center">
+              <div className="relative h-[500px] w-[256px] rounded-[40px] bg-[#161514] p-2.5 shadow-2xl">
+                <div className="mx-auto mb-2 h-5 w-20 rounded-full bg-black" />
+                <div className="flex h-[450px] flex-col justify-between rounded-[32px] bg-[#f6f3ec] p-4">
+                  <div>
+                    <span className="font-mono text-[10px] text-slate-500">
+                      {WALKTHROUGH_STEPS[activeStep].num}
+                    </span>
+                    <div className="mt-1 font-serif text-lg text-slate-900">
+                      {activeStep === 0 && "On your block"}
+                      {activeStep === 1 && "Lock your dates"}
+                      {activeStep === 2 && "Oak St · 3 min walk"}
+                      {activeStep === 3 && "Back on the shelf"}
+                    </div>
+                  </div>
+                  <div className="relative h-56 overflow-hidden rounded-2xl bg-white">
+                    <Image
+                      src="/assets/hero-workshop.png"
+                      alt="Neighborhood workshop tool"
+                      fill
+                      className="object-cover"
+                    />
+                  </div>
+                  <div className="rounded-xl bg-emerald-700 py-2.5 text-center text-xs font-medium text-white">
+                    {activeStep === 2
+                      ? "Handover #LL-492"
+                      : "54 Tools Available"}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ACT 3: ARCORD-STYLE CATEGORY INDEX */}
+      <section data-testid="section-categories" className="border-t border-stone-200 bg-[#f6f3ec] py-20">
+        <div className="mx-auto max-w-6xl px-6">
+          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+            <h2 className="max-w-lg font-serif text-3xl leading-tight tracking-tight text-slate-900 sm:text-5xl">
+              Everything on the neighborhood shelf.
+            </h2>
+            <Link
+              href="/board"
+              className="text-sm font-medium text-emerald-800 underline-offset-4 hover:underline"
+            >
+              Open full Public Board →
             </Link>
           </div>
+
+          <div className="divide-y divide-stone-300 border-y border-stone-300">
+            {FEATURED_CATEGORIES.map((cat, idx) => (
+              <Link
+                key={cat}
+                href={`/board?category=${cat}`}
+                onMouseEnter={() => setHoverImg(categoryImage(cat))}
+                onMouseMove={(e) =>
+                  setHoverPos({ x: e.clientX + 24, y: e.clientY - 24 })
+                }
+                onMouseLeave={() => setHoverImg(null)}
+                className="flex items-center justify-between py-6 transition-all hover:pl-4 hover:text-[#d95d39]"
+              >
+                <div className="flex items-baseline gap-6">
+                  <span className="font-mono text-xs text-slate-500">
+                    0{idx + 1}
+                  </span>
+                  <span className="font-serif text-2xl sm:text-4xl">
+                    {CATEGORY_LABELS[cat]}
+                  </span>
+                </div>
+                <span className="font-mono text-xs text-slate-500">
+                  {categoryCounts[cat]} available
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {hoverImg && (
+        <div
+          className="pointer-events-none fixed z-40 hidden h-56 w-48 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border-2 border-white shadow-2xl lg:block"
+          style={{ left: hoverPos.x, top: hoverPos.y }}
+        >
+          <Image
+            src={hoverImg}
+            alt="Category preview"
+            fill
+            className="object-cover"
+          />
+        </div>
+      )}
+
+      {/* ACT 4: TERRACOTTA + DEEP FOREST PRIVACY */}
+      <section data-testid="section-stats" className="bg-[#d95d39] py-16 text-[#fcfbf7]">
+        <div className="mx-auto grid max-w-6xl gap-8 px-6 sm:grid-cols-3">
+          <div>
+            <div className="font-serif text-5xl text-[#e8a838]">13 min</div>
+            <p className="mt-2 text-sm text-[#fcfbf7]/90">
+              Average lifetime use of a household power drill.
+            </p>
+          </div>
+          <div>
+            <div className="font-serif text-5xl text-[#e8a838]">0 PII</div>
+            <p className="mt-2 text-sm text-[#fcfbf7]/90">
+              Neighbor names or contacts shown on the Public Board.
+            </p>
+          </div>
+          <div>
+            <div className="font-serif text-5xl text-[#e8a838]">100%</div>
+            <p className="mt-2 text-sm text-[#fcfbf7]/90">
+              Date-certain bookings so two neighbors never double-book.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section data-testid="section-trust" className="bg-emerald-950 py-20 text-[#f6f3ec]">
+        <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 lg:grid-cols-2">
+          <h2 className="font-serif text-4xl leading-tight sm:text-5xl">
+            Share the tool.
+            <br />
+            <em className="italic text-emerald-300">Keep your privacy.</em>
+          </h2>
+          <div className="space-y-4 text-base text-slate-300">
+            <p>
+              The Public Board shows tools and categories—never your name,
+              email, or street address.
+            </p>
+            <p>
+              Only approved neighbors in an active loan ever coordinate pickup
+              details.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* ACT 5: MONUMENTAL LENDLOOP FOOTER */}
+      <footer className="bg-[#f6f3ec] px-6 pb-8 pt-20 text-center">
+        <h2 className="font-serif text-3xl text-slate-900 sm:text-5xl">
+          Ready to share a shelf with your block?
+        </h2>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          {primaryCta}
+          <Link
+            href="/board"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-stone-300 bg-[#fcfbf7] px-7 py-3 text-sm font-medium text-slate-900 hover:border-slate-900"
+          >
+            Browse Public Board
+          </Link>
+        </div>
+        <div className="mt-14 select-none overflow-hidden font-serif text-[clamp(3.8rem,15vw,14rem)] font-semibold leading-[0.85] tracking-tighter text-slate-900">
+          LENDLOOP
         </div>
       </footer>
     </div>
@@ -439,27 +354,25 @@ function LandingPageContent({
 
 function LiveLandingPage() {
   const { isSignedIn } = useAuth();
-  const tools = useQuery(api.tools.listPublic) as
+  const tools = useQuery(api.tools.listPublic, {}) as
     | PublicToolItem[]
     | undefined;
-
   return (
     <LandingPageContent
-      tools={tools}
       isSignedIn={Boolean(isSignedIn)}
       hasClerk={true}
+      tools={tools}
     />
   );
 }
 
 export function LandingPage() {
-  const isConfigured =
-    Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) &&
-    Boolean(process.env.NEXT_PUBLIC_CONVEX_URL);
+  const hasClerk = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
+  const hasConvex = Boolean(process.env.NEXT_PUBLIC_CONVEX_URL);
 
-  if (!isConfigured) {
+  if (!hasClerk || !hasConvex) {
     return (
-      <LandingPageContent tools={[]} isSignedIn={false} hasClerk={false} />
+      <LandingPageContent isSignedIn={false} hasClerk={false} tools={[]} />
     );
   }
 

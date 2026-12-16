@@ -10,8 +10,11 @@ interface SiteNavbarContentProps {
   pathname: string | null;
 }
 
+const LINK_BASE =
+  "relative inline-flex min-h-[44px] items-center py-2 text-sm font-medium transition-colors after:absolute after:bottom-1.5 after:left-0 after:right-0 after:h-[1.5px] after:bg-current after:origin-left after:transition-transform after:duration-300";
+
 const CTA_CLASS =
-  "inline-flex min-h-[44px] items-center justify-center rounded-md border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 transition-colors hover:bg-stone-100";
+  `${LINK_BASE} text-slate-700 hover:text-slate-900 after:scale-x-0 hover:after:scale-x-100`;
 
 function SiteNavbarContent({
   isSignedIn,
@@ -37,26 +40,38 @@ function SiteNavbarContent({
   );
 
   return (
-    <header className="sticky top-0 z-20 border-b border-stone-200 bg-stone-50/90 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-3">
+    <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-[#f6f3ec]/90 backdrop-blur-md">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-2.5">
         <Link
           href="/"
-          className="inline-flex min-h-[44px] items-center text-lg font-semibold tracking-tight text-slate-900"
+          className="inline-flex min-h-[44px] items-center gap-2.5 font-serif text-lg font-medium tracking-tight text-slate-900"
         >
-          LendLoop
+          <svg
+            width="26"
+            height="17"
+            viewBox="0 0 36 22"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="3"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M4 17C4 9.5 11 5 18 11C25 17 32 12.5 32 5" />
+          </svg>
+          <span>LendLoop</span>
         </Link>
 
         <nav
           aria-label="Primary"
-          className="flex items-center gap-2 sm:gap-3"
+          className="flex items-center gap-6"
         >
           <Link
             href="/board"
             aria-current={isBoardActive ? "page" : undefined}
-            className={`inline-flex min-h-[44px] items-center rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+            className={`${LINK_BASE} ${
               isBoardActive
-                ? "bg-emerald-50 text-emerald-800"
-                : "text-slate-600 hover:bg-stone-100 hover:text-slate-900"
+                ? "text-emerald-800 after:scale-x-100"
+                : "text-slate-600 hover:text-slate-900 after:scale-x-0 hover:after:scale-x-100"
             }`}
           >
             Public Board
