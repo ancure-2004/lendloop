@@ -65,3 +65,40 @@ body {
   --status-info-border: #bae6fd;
   --status-info-text: #075985;
 }
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.bg-paper-dots {
+  background-color: #f6f3ec;
+  background-image: radial-gradient(rgba(20, 18, 16, 0.07) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.btn-ripple {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.btn-ripple::before {
+  content: "";
+  position: absolute;
+  left: var(--rx, 50%);
+  top: var(--ry, 50%);
+  width: 0;
+  height: 0;
+  border-radius: 50%;
+  background: var(--ripple-bg, #065f46);
+  transform: translate(-50%, -50%);
+  transition: width 0.48s cubic-bezier(0.22, 1, 0.36, 1), height 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: -1;
+}
+.btn-ripple:hover::before {
+  width: 340px;
+  height: 340px;
+}

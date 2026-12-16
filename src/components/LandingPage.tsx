@@ -155,10 +155,18 @@ function LandingPageContent({
     };
   }, []);
 
+  const handleRippleMove = (e: React.MouseEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--rx", `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty("--ry", `${e.clientY - rect.top}px`);
+  };
+
   const primaryCta = isSignedIn ? (
     <Link
       href="/dashboard"
-      className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-emerald-700 px-7 py-3 text-sm font-medium text-white transition-colors hover:bg-slate-900"
+      onMouseMove={handleRippleMove}
+      className="btn-ripple inline-flex min-h-[44px] items-center justify-center rounded-full bg-emerald-700 px-7 py-3 text-sm font-medium text-white transition-colors"
+      style={{ "--ripple-bg": "#08241b" } as React.CSSProperties}
     >
       Go to Dashboard
     </Link>
@@ -166,7 +174,9 @@ function LandingPageContent({
     <SignInButton mode="modal">
       <button
         type="button"
-        className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-emerald-700 px-7 py-3 text-sm font-medium text-white transition-colors hover:bg-slate-900"
+        onMouseMove={handleRippleMove}
+        className="btn-ripple inline-flex min-h-[44px] items-center justify-center rounded-full bg-emerald-700 px-7 py-3 text-sm font-medium text-white transition-colors"
+        style={{ "--ripple-bg": "#08241b" } as React.CSSProperties}
       >
         Sign in to lend or borrow
       </button>
@@ -174,14 +184,16 @@ function LandingPageContent({
   ) : (
     <Link
       href="/dashboard"
-      className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-emerald-700 px-7 py-3 text-sm font-medium text-white transition-colors hover:bg-slate-900"
+      onMouseMove={handleRippleMove}
+      className="btn-ripple inline-flex min-h-[44px] items-center justify-center rounded-full bg-emerald-700 px-7 py-3 text-sm font-medium text-white transition-colors"
+      style={{ "--ripple-bg": "#08241b" } as React.CSSProperties}
     >
       Sign in to lend or borrow
     </Link>
   );
 
   return (
-    <div ref={rootRef} className="min-h-screen bg-[#f6f3ec] text-slate-900">
+    <div ref={rootRef} className="bg-paper-dots min-h-screen text-slate-900">
       <SiteNavbar />
 
       <button

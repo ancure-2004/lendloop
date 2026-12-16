@@ -87,15 +87,33 @@ function DashboardShell({
   }
 
   return (
-    <div className="min-h-screen bg-stone-50 text-slate-900">
-      <header className="border-b border-stone-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
+    <div className="min-h-screen bg-[#f6f3ec] text-slate-900">
+      <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-[#f6f3ec]/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-2.5">
           <div className="flex items-center gap-6">
             <Link
               href="/"
-              className="text-lg font-semibold tracking-tight text-slate-900 hover:text-emerald-800"
+              className="inline-flex min-h-[44px] items-center gap-2.5 font-serif text-lg font-medium tracking-tight text-slate-900 hover:text-emerald-800"
             >
-              LendLoop
+              <svg
+                width="26"
+                height="17"
+                viewBox="0 0 36 22"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="3"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M4 17C4 9.5 11 5 18 11C25 17 32 12.5 32 5" />
+              </svg>
+              <span>LendLoop</span>
+            </Link>
+            <Link
+              href="/board"
+              className="hidden min-h-[44px] items-center text-sm font-medium text-slate-600 transition-colors hover:text-slate-900 sm:inline-flex"
+            >
+              Public Board
             </Link>
           </div>
 
@@ -103,18 +121,18 @@ function DashboardShell({
             {isConfigured ? (
               <UserButton />
             ) : (
-              <span className="rounded-md border border-stone-200 bg-stone-50 px-2.5 py-1 text-xs font-medium text-slate-600">
+              <span className="rounded-full border border-stone-300 bg-[#fcfbf7] px-3 py-1 text-xs font-medium text-slate-600">
                 Member
               </span>
             )}
           </div>
         </div>
 
-        <div className="mx-auto max-w-5xl px-6">
+        <div className="mx-auto max-w-6xl px-6">
           <nav
             role="tablist"
             aria-label="Dashboard tabs"
-            className="-mb-px flex gap-6 overflow-x-auto"
+            className="no-scrollbar -mb-px flex gap-6 overflow-x-auto"
           >
             {tabs.map((tab, index) => {
               const isActive = activeTab === tab.id;
@@ -158,11 +176,12 @@ function DashboardShell({
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-6 py-8">
+      <main className="mx-auto max-w-6xl px-6 py-6">
         <div
           role="tabpanel"
           id={`dashboard-panel-${activeTab}`}
           aria-labelledby={`dashboard-tab-${activeTab}`}
+          className="no-scrollbar rounded-3xl bg-[#dde1dc] p-5 sm:p-6"
         >
         {activeTab === "browse" &&
           (isConfigured ? (

@@ -5,7 +5,8 @@ import "./globals.css";
 
 const fraunces = Fraunces({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["300", "400", "500", "600", "700"],
+  style: ["normal", "italic"],
   variable: "--font-display",
 });
 
@@ -36,7 +37,7 @@ export default function RootLayout({
       lang="en"
       className={`${fraunces.variable} ${dmSans.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="min-h-screen bg-stone-50 font-sans text-slate-900 antialiased">
+      <body className="min-h-screen bg-[#f6f3ec] font-sans text-slate-900 antialiased">
         <Providers>{children}</Providers>
       </body>
     </html>
