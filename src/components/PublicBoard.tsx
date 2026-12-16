@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { SignInButton, useAuth } from "@clerk/nextjs";
+import { SignInButton, SignUpButton, UserButton, useAuth } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { CATEGORY_LABELS, categoryImage, type Category } from "@/lib/labels";
@@ -54,18 +54,15 @@ function PublicBoardContent({
   }, [tools, selectedCategory, searchQuery]);
 
   const authCta = isSignedIn ? (
-    <Link
-      href="/dashboard"
-      className="inline-flex shrink-0 items-center gap-2 rounded-full border border-[#e5e0d5] bg-[#fcfbf7] px-3.5 py-1.5 text-[0.84rem] font-medium text-[#0f172a] transition-colors hover:border-[#d4cdc0]"
-    >
-      <span
-        aria-hidden="true"
-        className="flex h-7 w-7 items-center justify-center rounded-full bg-[#08241b] text-xs font-semibold text-white"
-      >
-        D
+    hasClerk ? (
+      <div className="flex shrink-0 items-center">
+        <UserButton />
+      </div>
+    ) : (
+      <span className="inline-flex shrink-0 items-center rounded-full border border-[#e5e0d5] bg-[#fcfbf7] px-3 py-1.5 text-xs font-medium text-[#475569]">
+        Member
       </span>
-      <span>Go to Dashboard</span>
-    </Link>
+    )
   ) : hasClerk ? (
     <SignInButton mode="modal">
       <button
@@ -94,26 +91,28 @@ function PublicBoardContent({
   return (
     <div className="min-h-screen bg-[#f6f3ec] text-[#0f172a]">
       {/* Unified Sticky Top Navbar matching board.html */}
-      <header className="sticky top-0 z-[60] flex items-center gap-4 border-b border-[#e5e0d5] bg-[#f6f3ec]/90 px-6 py-3 backdrop-blur-md">
-        <div className="flex shrink-0 items-center gap-3.5">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 font-serif text-[1.15rem] font-medium text-[#0f172a]"
-          >
-            <svg
-              width="26"
-              height="17"
-              viewBox="0 0 36 22"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="3"
-              strokeLinecap="round"
-              aria-hidden="true"
+      <header className="sticky top-0 z-[60] flex items-center justify-between gap-4 border-b border-[#e5e0d5] bg-[#f6f3ec]/90 px-6 py-3 backdrop-blur-md">
+        <div className="flex shrink-0 items-center gap-4">
+          {!isSignedIn && (
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 font-serif text-[1.15rem] font-medium text-[#0f172a]"
             >
-              <path d="M4 17C4 9.5 11 5 18 11C25 17 32 12.5 32 5" />
-            </svg>
-            <span>LendLoop</span>
-          </Link>
+              <svg
+                width="26"
+                height="17"
+                viewBox="0 0 36 22"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="3"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M4 17C4 9.5 11 5 18 11C25 17 32 12.5 32 5" />
+              </svg>
+              <span>LendLoop</span>
+            </Link>
+          )}
 
           <nav className="hidden items-center gap-5 sm:inline-flex" aria-label="Primary">
             <button
@@ -135,8 +134,8 @@ function PublicBoardContent({
           </nav>
         </div>
 
-        {/* Full-Width Search + Filter Popover */}
-        <div className="relative flex h-[42px] min-w-0 flex-1 items-center gap-2 rounded-full border border-[#d4cdc0] bg-[#fcfbf7] pl-4 pr-1.5 focus-within:border-[#047857]">
+        {/* Compact Search + Filter Popover */}
+        <div className="relative flex h-[40px] w-full max-w-md min-w-0 items-center gap-2 rounded-full border border-[#d4cdc0] bg-[#fcfbf7] pl-4 pr-1.5 focus-within:border-[#047857]">
           <svg
             width="16"
             height="16"
@@ -488,13 +487,31 @@ function PublicBoardContent({
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setShowMap(true)}
-                className="w-full rounded-[14px] bg-[#047857] py-3.5 text-[0.96rem] font-semibold text-white transition-colors hover:bg-[#065f46]"
-              >
-                Book This Tool
-              </button>
+              {isSignedIn ? (
+                <button
+                  type="button"
+                  onClick={() => setShowMap(true)}
+                  className="w-full rounded-[14px] bg-[#047857] py-3.5 text-[0.96rem] font-semibold text-white transition-colors hover:bg-[#065f46]"
+                >
+                  Book This Tool
+                </button>
+              ) : hasClerk ? (
+                <SignUpButton mode="modal">
+                  <button
+                    type="button"
+                    className="w-full rounded-[14px] bg-[#047857] py-3.5 text-[0.96rem] font-semibold text-white transition-colors hover:bg-[#065f46]"
+                  >
+                    Sign up to book
+                  </button>
+                </SignUpButton>
+              ) : (
+                <Link
+                  href="/dashboard"
+                  className="block w-full rounded-[14px] bg-[#047857] py-3.5 text-center text-[0.96rem] font-semibold text-white transition-colors hover:bg-[#065f46]"
+                >
+                  Sign up to book
+                </Link>
+              )}
             </div>
           </section>
 

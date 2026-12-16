@@ -11,6 +11,10 @@ vi.mock("@clerk/nextjs", () => ({
   SignInButton: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="clerk-sign-in">{children}</div>
   ),
+  SignUpButton: ({ children }: { children: React.ReactNode }) => (
+    <div data-testid="clerk-sign-up">{children}</div>
+  ),
+  UserButton: () => <div data-testid="user-button" />,
 }));
 
 vi.mock("convex/react", () => ({
@@ -80,9 +84,10 @@ describe("BoardPage (/board)", () => {
 
     render(<BoardPage />);
 
-    const dashboardLink = screen.getByRole("link", { name: "Go to Dashboard" });
+    const dashboardLink = screen.getByRole("link", { name: "Dashboard" });
     expect(dashboardLink).toBeInTheDocument();
     expect(dashboardLink).toHaveAttribute("href", "/dashboard");
+    expect(screen.getByTestId("user-button")).toBeInTheDocument();
   });
 
   it("filters Tool Listings by Category and searches by name", () => {

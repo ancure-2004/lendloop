@@ -252,27 +252,8 @@ function DashboardShell({
     <div className="min-h-screen bg-[#f6f3ec] text-[#0f172a] lg:h-screen lg:overflow-hidden">
       <div className="mx-auto flex h-full w-full max-w-[1440px] flex-col gap-[14px] px-4 py-3.5 pb-12 lg:px-6 lg:pb-[18px]">
         {/* Unified Top Bar */}
-        <header className="flex items-center gap-4">
+        <header className="flex items-center justify-between gap-4">
           <div className="flex shrink-0 items-center gap-3.5">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-[9px] font-serif text-[1.15rem] font-medium tracking-tight text-[#0f172a]"
-            >
-              <svg
-                width="26"
-                height="17"
-                viewBox="0 0 36 22"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3"
-                strokeLinecap="round"
-                aria-hidden="true"
-              >
-                <path d="M4 17C4 9.5 11 5 18 11C25 17 32 12.5 32 5" />
-              </svg>
-              <span>LendLoop</span>
-            </Link>
-
             <nav className="inline-flex items-center gap-5" aria-label="Primary">
               <Link
                 href="/board"
@@ -291,7 +272,7 @@ function DashboardShell({
 
           <form
             onSubmit={handleSearchSubmit}
-            className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full border border-[#d4cdc0] bg-[#fcfbf7] px-4"
+            className="flex h-10 w-full max-w-md min-w-0 items-center gap-2 rounded-full border border-[#d4cdc0] bg-[#fcfbf7] px-4"
           >
             <svg
               width="15"
