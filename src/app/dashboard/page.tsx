@@ -2,8 +2,9 @@
 
 import { UserButton } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
+import { motion } from "motion/react";
 import Link from "next/link";
-import { useState } from "react";
+import { type KeyboardEvent, useRef, useState } from "react";
 import { api } from "../../../convex/_generated/api";
 import { AdminTab } from "../../components/AdminTab";
 import { BrowseToolsTab } from "../../components/BrowseToolsTab";
@@ -31,21 +32,59 @@ const isConfigured = Boolean(
 
 function ConfiguredDashboard() {
   const currentUser = useQuery(api.users.currentUser);
-  return <DashboardShell isAdmin={currentUser?.role === "admin"} />;
+  const incomingLoans = useQuery(api.loans?.listIncoming);
+  const pendingIncomingCount = incomingLoans
+    ? incomingLoans.filter((loan) => loan.status === "pending").length
+    : 0;
+  return (
+    <DashboardShell
+      isAdmin={currentUser?.role === "admin"}
+      pendingIncomingCount={pendingIncomingCount}
+    />
+  );
 }
 
 export default function DashboardPage() {
   if (isConfigured) {
     return <ConfiguredDashboard />;
   }
-  return <DashboardShell isAdmin={false} />;
+  return <DashboardShell isAdmin={false} pendingIncomingCount={0} />;
 }
 
-function DashboardShell({ isAdmin }: { isAdmin: boolean }) {
+function DashboardShell({
+  isAdmin,
+  pendingIncomingCount,
+}: {
+  isAdmin: boolean;
+  pendingIncomingCount: number;
+}) {
   const [activeTab, setActiveTab] = useState<DashboardTab>("browse");
+  const tabRefs = useRef<Partial<Record<DashboardTab, HTMLButtonElement | null>>>({});
   const tabs = isAdmin
     ? [...BASE_TABS, { id: "admin" as const, label: "Admin" }]
     : BASE_TABS;
+
+  function handleTabKeyDown(
+    event: KeyboardEvent<HTMLButtonElement>,
+    index: number
+  ) {
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowRight") {
+      nextIndex = (index + 1) % tabs.length;
+    } else if (event.key === "ArrowLeft") {
+      nextIndex = (index - 1 + tabs.length) % tabs.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = tabs.length - 1;
+    }
+
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextTab = tabs[nextIndex];
+    setActiveTab(nextTab.id);
+    tabRefs.current[nextTab.id]?.focus();
+  }
 
   return (
     <div className="min-h-screen bg-stone-50 text-slate-900">
@@ -73,25 +112,45 @@ function DashboardShell({ isAdmin }: { isAdmin: boolean }) {
 
         <div className="mx-auto max-w-5xl px-6">
           <nav
+            role="tablist"
             aria-label="Dashboard tabs"
             className="-mb-px flex gap-6 overflow-x-auto"
           >
-            {tabs.map((tab) => {
+            {tabs.map((tab, index) => {
               const isActive = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
+                  ref={(el) => {
+                    tabRefs.current[tab.id] = el;
+                  }}
+                  id={`dashboard-tab-${tab.id}`}
                   type="button"
                   role="tab"
                   aria-selected={isActive}
+                  aria-controls={`dashboard-panel-${tab.id}`}
+                  tabIndex={isActive ? 0 : -1}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`whitespace-nowrap border-b-2 py-3 text-sm font-medium transition-colors ${
+                  onKeyDown={(event) => handleTabKeyDown(event, index)}
+                  className={`relative inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap px-1 py-3 text-sm font-medium transition-colors ${
                     isActive
-                      ? "border-emerald-700 text-emerald-800"
-                      : "border-transparent text-slate-600 hover:border-stone-300 hover:text-slate-900"
+                      ? "text-emerald-800"
+                      : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
-                  {tab.label}
+                  <span>{tab.label}</span>
+                  {tab.id === "incoming_requests" && pendingIncomingCount > 0 && (
+                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium tabular-nums text-emerald-800">
+                      {pendingIncomingCount}
+                    </span>
+                  )}
+                  {isActive && (
+                    <motion.span
+                      layoutId="dashboard-active-tab"
+                      className="absolute inset-x-0 bottom-0 h-0.5 bg-emerald-700"
+                      transition={{ type: "spring", stiffness: 500, damping: 38 }}
+                    />
+                  )}
                 </button>
               );
             })}
@@ -100,6 +159,11 @@ function DashboardShell({ isAdmin }: { isAdmin: boolean }) {
       </header>
 
       <main className="mx-auto max-w-5xl px-6 py-8">
+        <div
+          role="tabpanel"
+          id={`dashboard-panel-${activeTab}`}
+          aria-labelledby={`dashboard-tab-${activeTab}`}
+        >
         {activeTab === "browse" &&
           (isConfigured ? (
             <BrowseToolsTab />
@@ -153,6 +217,7 @@ function DashboardShell({ isAdmin }: { isAdmin: boolean }) {
             </div>
           ))}
         {activeTab === "admin" && isAdmin && isConfigured && <AdminTab />}
+        </div>
       </main>
     </div>
   );
