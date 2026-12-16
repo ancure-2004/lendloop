@@ -32,7 +32,7 @@ const isConfigured = Boolean(
 
 function ConfiguredDashboard() {
   const currentUser = useQuery(api.users.currentUser);
-  const incomingLoans = useQuery(api.loans.listIncoming);
+  const incomingLoans = useQuery(api.loans?.listIncoming);
   const pendingIncomingCount = incomingLoans
     ? incomingLoans.filter((loan) => loan.status === "pending").length
     : 0;
