@@ -12,6 +12,8 @@ body {
   color: var(--ink-primary);
   overflow-x: clip;
 }
+
+:root {
   /* Surface tokens */
   --surface-canvas: #fafaf9;
   --surface-card: #ffffff;
