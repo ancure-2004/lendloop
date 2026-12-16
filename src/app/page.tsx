@@ -1,5 +1,5 @@
-import { PublicBoard } from "../components/PublicBoard";
+import { LandingPage } from "../components/LandingPage";
 
 export default function HomePage() {
-  return <PublicBoard />;
+  return <LandingPage />;
 }
