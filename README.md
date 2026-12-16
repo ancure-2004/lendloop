@@ -1,60 +1,144 @@
-# LendLoop
+<div align="center">
+  <img src="docs/banner.jpg" alt="LendLoop - Your block already owns the drill." width="100%" />
 
-A community tool-lending platform where neighbors list **Tool Listing**s, request date-range **Loan**s, and manage borrowing with role-based access control and n8n workflow automation.
+  <h1>LendLoop — Neighborhood Tool Lending</h1>
+  <p><strong>Borrow quality tools from neighbors down the street with date-certain bookings and zero public PII.</strong></p>
 
-## Architecture
+  <p>
+    <img src="https://img.shields.io/badge/Next.js-15-black?style=flat-square&logo=next.js" alt="Next.js 15" />
+    <img src="https://img.shields.io/badge/Convex-Realtime-orange?style=flat-square" alt="Convex" />
+    <img src="https://img.shields.io/badge/Clerk-Auth-6C47FF?style=flat-square" alt="Clerk" />
+    <img src="https://img.shields.io/badge/Tailwind_CSS-v4-38B2AC?style=flat-square&logo=tailwind-css" alt="Tailwind CSS" />
+    <img src="https://img.shields.io/badge/n8n-Automation-EA4B71?style=flat-square&logo=n8n" alt="n8n" />
+    <img src="https://img.shields.io/badge/Docker-Ready-2496ED?style=flat-square&logo=docker" alt="Docker" />
+    <img src="https://img.shields.io/badge/License-MIT-047857?style=flat-square" alt="MIT License" />
+  </p>
+</div>
 
-- **Frontend**: Next.js (App Router), React, Tailwind CSS (`src/`).
-- **Backend & Database**: Convex (`convex/`), with real-time queries, atomic **Overlap Check** mutations, and HTTP actions (`convex/http.ts`).
-- **Authentication**: Convex Auth (`@convex-dev/auth`) with role-based access control (**Member**, **Lender**, **Borrower**, **Admin**, **Trusted Lender**).
-- **Workflow Automation**: Self-hosted n8n (via Docker) handling:
-  - Outbound Loan request notifications (`request_notification`).
-  - Daily overdue Loan reminders (`overdue_reminder`) with idempotent per-day write-back.
-  - Workflow error reporting (`workflow_error`) surfaced in the **Admin** dashboard.
+---
 
-## Local Setup (Including Docker n8n)
+## Why LendLoop?
 
-1. **Install dependencies and bootstrap**:
-   ```bash
-   ./setup
-   ```
-2. **Start Convex dev server**:
-   ```bash
-   npx convex dev
-   ```
-3. **Start Next.js dev server**:
-   ```bash
-   npm run dev
-   ```
-4. **Start n8n with Docker**:
-   ```bash
-   docker run -it --rm \
-     --name lendloop-n8n \
-     -p 5678:5678 \
-     -v ~/.n8n:/home/node/.n8n \
-     n8nio/n8n
-   ```
-   Import the workflow JSON definitions from `n8n/` into the n8n UI at `http://localhost:5678`.
+The average household power drill is used for **13 minutes** in its entire lifetime. **LendLoop** turns your block into a shared neighborhood shelf:
 
-## Environment Variables
+- **Zero Public PII:** The Public Board (`/board`) displays tools, categories, and availability—never neighbor names, emails, or street addresses.
+- **Date-Certain Bookings:** Approved date ranges are automatically locked out so two neighbors never double-book the same tool.
+- **Pinterest-Style Public Board:** Browse 54+ neighborhood tools across 6 categories with instant search, category filtering, 60/40 product detail views, and pickup route mapping.
+- **100vh Member & Admin Workspace:** Manage your Week Schedule, My Shelf, incoming/outgoing loan requests, and full neighborhood moderation (Users, Listings, Loans, and My Space) from `/dashboard`.
+- **n8n Workflow Automation:** Self-hosted n8n workflows handle loan notifications, overdue reminders, and weekly neighborhood digests with HMAC-signed webhooks.
 
-Configure these in `.env.local` (for Next.js) and in your Convex deployment (`npx convex env set ...`):
+---
 
-| Variable | Where | Purpose |
-| --- | --- | --- |
-| `NEXT_PUBLIC_CONVEX_URL` | `.env.local` | Convex deployment URL for the frontend client |
-| `N8N_WEBHOOK_URL` | Convex env | Outbound n8n webhook URL for Loan request notifications |
-| `N8N_HMAC_SECRET` | Convex env & n8n | Shared secret used to sign and verify `X-LendLoop-Signature` HMAC-SHA256 headers |
+## Screenshots
 
-## Security & Data-Minimization Allowlist
+| Landing Page (`/`) | Public Board (`/board`) |
+| :---: | :---: |
+| ![Landing Page](docs/screenshots/landing.png) | ![Public Board](docs/screenshots/board.png) |
 
-- **HMAC-SHA256 Verification**: Every inbound request to `/api/n8n/*` (`GET /api/n8n/overdue-loans`, `POST /api/n8n/reminder-sent`, `POST /api/n8n/workflow-error`) requires a valid `X-LendLoop-Signature` header computed over `timestamp + "." + method + "." + path + "." + rawBody` with replay-window enforcement.
-- **Data-Minimization Allowlist**: Outbound webhook payloads and `/api/n8n/overdue-loans` responses only include the minimal fields needed for notifications (`loanId`, `toolName`, `startDate`, `endDate`, `status`, and recipient display name/email). Sensitive **Member** records, **Admin** flags, and unrelated **Tool Listing**s are never exposed to n8n.
-- **Idempotency**: `recordReminderSent` enforces at most one `overdue_reminder` event per **Loan** per calendar day.
+---
 
-## What I Would Change for Production
+## n8n Automation Workflows
 
-- **Managed Secrets & Key Rotation**: Store `N8N_HMAC_SECRET` in a secrets manager with dual-key rotation support so n8n and Convex can rotate keys without downtime.
-- **Dead-Letter Queue & Retries**: Route failed outbound webhook dispatches to a dedicated retry queue with exponential backoff and alerting beyond the **Admin** dashboard.
-- **Rate Limiting & IP Allowlisting**: Add edge rate limiting and private networking (or IP allowlisting) in front of `/api/n8n/*` endpoints.
-- **Observability**: Ship structured logs and metrics (webhook latency, failure rates, overdue reminder counts) to a centralized monitoring stack.
+LendLoop includes 3 production-ready n8n workflows in `n8n/workflows/` secured by `N8N_SHARED_SECRET`:
+
+### 1. Loan Lifecycle Notifications (`loan-notifications`)
+```mermaid
+flowchart LR
+  A[Convex Loan Mutation] -->|Webhook POST + HMAC| B[n8n Webhook Trigger]
+  B --> C{Event Type}
+  C -->|loan.requested| D[Notify Lender]
+  C -->|loan.approved| E[Notify Borrower + Handover]
+  C -->|loan.returned| F[Close Loop + Log Activity]
+```
+
+### 2. Overdue Loan Reminders (`overdue-reminders`)
+```mermaid
+flowchart LR
+  A[Daily Cron Trigger] --> B[Query Convex Overdue Loans]
+  B --> C{Past Return Date?}
+  C -->|Yes| D[Send Reminder Email]
+  D --> E[Log Automation Event to Convex]
+  C -->|No| F[Skip]
+```
+
+### 3. Weekly Neighborhood Digest (`weekly-digest`)
+```mermaid
+flowchart LR
+  A[Weekly Cron Trigger] --> B[Fetch New Tools & Active Loans]
+  B --> C[Format Neighborhood Summary]
+  C --> D[Dispatch Digest to Members]
+```
+
+---
+
+## Project Structure
+
+```text
+lendloop/
+├── convex/                 # Convex schema, queries, mutations, HTTP actions & tests
+│   ├── admin.ts            # Admin moderation (users, tools, loans)
+│   ├── loans.ts            # Date-certain booking & loan lifecycle
+│   ├── seed.ts             # 8 members, 54 tools, sample loans
+│   └── tools.ts            # Public board & member shelf queries
+├── n8n/                    # Self-hosted n8n workflows & setup scripts
+├── public/assets/          # Studio tool photography & hero assets
+├── src/
+│   ├── app/
+│   │   ├── board/          # Public Board route
+│   │   └── dashboard/      # Member & Admin Dashboard route
+│   ├── components/
+│   │   ├── AdminTab.tsx    # Admin Console (Overview, Users, Listings, Loans, My Space)
+│   │   ├── LandingPage.tsx # Interactive GSAP + Web Audio landing experience
+│   │   └── PublicBoard.tsx # Masonry board, 60/40 detail, and pickup map
+│   └── __tests__/          # 24 Vitest test suites (166 tests)
+├── docker-compose.yml      # Local n8n + app container orchestration
+├── LICENSE                 # MIT License
+└── CODE_OF_CONDUCT.md      # Contributor Covenant v2.1
+```
+
+---
+
+## Local Setup
+
+### 1. Clone & Install
+```bash
+git clone https://github.com/ancure-2004/lendloop.git
+cd lendloop
+npm install
+```
+
+### 2. Configure Environment
+Copy `.env.example` to `.env.local` and fill in your Clerk & Convex keys:
+```bash
+cp .env.example .env.local
+```
+Set `ADMIN_EMAILS` in Convex to grant admin access:
+```bash
+npx convex env set ADMIN_EMAILS "you@example.com"
+```
+
+### 3. Start Convex, Seed Data & Run Next.js
+```bash
+npx convex dev --once
+npx convex run seed:seedDemoData
+npm run dev
+```
+
+### 4. Optional: Start n8n with Docker
+```bash
+docker compose up -d
+```
+
+### 5. Run Quality Gates
+```bash
+npm run typecheck
+npm run lint
+npm test
+```
+
+---
+
+## License & Community
+
+- Licensed under the [MIT License](LICENSE).
+- Please read our [Code of Conduct](CODE_OF_CONDUCT.md) before contributing.
