@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="docs/banner.svg" alt="LendLoop - Your block already owns the drill." width="100%" />
+  <img src="docs/banner.png" alt="LendLoop - Your block already owns the drill." width="100%" />
 
   <h1>LendLoop - Neighborhood Tool Lending</h1>
   <p><strong>Borrow quality tools from neighbors down the street with date-certain bookings and zero public PII.</strong></p>
@@ -7,6 +7,7 @@
   <p>
     <a href="https://lendloop-six-rosy.vercel.app"><strong>Live App</strong></a> ·
     <a href="#demo"><strong>Demo</strong></a> ·
+    <a href="#tech-stack"><strong>Tech Stack</strong></a> ·
     <a href="#n8n-automation-workflows"><strong>n8n Workflows</strong></a> ·
     <a href="#local-setup"><strong>Setup</strong></a>
   </p>
@@ -18,7 +19,7 @@
     <img src="https://img.shields.io/badge/Tailwind_CSS-v4-38B2AC?style=flat-square&logo=tailwind-css" alt="Tailwind CSS" />
     <img src="https://img.shields.io/badge/n8n-Automation-EA4B71?style=flat-square&logo=n8n" alt="n8n" />
     <img src="https://img.shields.io/badge/Docker-Ready-2496ED?style=flat-square&logo=docker" alt="Docker" />
-    <img src="https://img.shields.io/badge/License-MIT-047857?style=flat-square" alt="MIT License" />
+    <img src="https://img.shields.io/badge/License-MIT-047857?style=flat-square&logo=mit" alt="MIT License" />
   </p>
 </div>
 
@@ -37,16 +38,29 @@ The average household power drill is used for **13 minutes** in its entire lifet
 - **Zero Public PII:** The Public Board (`/board`) displays tools, categories, and availability—never neighbor names, emails, or street addresses.
 - **Date-Certain Bookings:** Approved date ranges are automatically locked out so two neighbors never double-book the same tool.
 - **Pinterest-Style Public Board:** Browse 54+ neighborhood tools across 6 categories with instant search, category filtering, 60/40 product detail views, and pickup route mapping.
-- **100vh Member & Admin Workspace:** Manage your Week Schedule, My Shelf, incoming/outgoing loan requests, and full neighborhood moderation (Users, Listings, Loans, and My Space) from `/dashboard`.
+- **Member & Admin Workspace:** Manage your Week Schedule, My Shelf, incoming/outgoing loan requests, and full neighborhood moderation (Users, Listings, Loans, and My Space) from `/dashboard`.
 - **n8n Workflow Automation:** Self-hosted n8n workflows handle loan notifications, overdue reminders, and weekly neighborhood digests with HMAC-signed webhooks.
 
 ---
 
 ## Screenshots
 
-| Landing Page (`/`) | Dashboard (`/dashboard`) |
+| Public Board (`/board`) | Dashboard (`/dashboard`) |
 | :---: | :---: |
-| ![Landing Page](docs/screenshots/landing.png) | ![Dashboard](docs/screenshots/dashboard.png) |
+| ![Public Board](docs/screenshots/board.png) | ![Dashboard](docs/screenshots/dashboard.png) |
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+| :--- | :--- |
+| **Frontend** | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS v4 |
+| **Motion & Audio** | GSAP + ScrollTrigger, Motion, Web Audio API |
+| **Backend & Realtime DB** | Convex (queries, mutations, HTTP actions, schema validation) |
+| **Authentication** | Clerk (modal sign-in/sign-up, JWT verification, role gating) |
+| **Automation & Infra** | Self-hosted n8n (Docker Compose), HMAC-SHA256 webhook verification |
+| **Testing & Quality** | Vitest, React Testing Library, `convex-test`, ESLint |
 
 ---
 
@@ -55,6 +69,8 @@ The average household power drill is used for **13 minutes** in its entire lifet
 LendLoop includes 3 production-ready n8n workflows in `n8n/workflows/` secured by `N8N_SHARED_SECRET`:
 
 ### 1. Loan Lifecycle Notifications (`loan-notifications`)
+Triggered in real time whenever a loan is requested, approved, or returned in Convex. It verifies the HMAC signature and sends the right notification to the lender or borrower without exposing private details early.
+
 ```mermaid
 flowchart TD
   A[Convex Loan Mutation] -->|Webhook POST + HMAC| B[n8n Webhook Trigger]
@@ -65,6 +81,8 @@ flowchart TD
 ```
 
 ### 2. Overdue Loan Reminders (`overdue-reminders`)
+Runs on a daily schedule to check active loans against their expected return date. If a tool is overdue, it sends a friendly reminder email to the borrower and logs an automation event back to Convex.
+
 ```mermaid
 flowchart TD
   A[Daily Cron Trigger] --> B[Query Convex Overdue Loans]
@@ -75,6 +93,8 @@ flowchart TD
 ```
 
 ### 3. Weekly Neighborhood Digest (`weekly-digest`)
+Runs once a week to summarize newly listed tools and active neighborhood sharing stats. It formats a clean digest and dispatches it to opted-in members.
+
 ```mermaid
 flowchart TD
   A[Weekly Cron Trigger] --> B[Fetch New Tools & Active Loans]
