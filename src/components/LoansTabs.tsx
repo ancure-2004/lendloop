@@ -171,7 +171,7 @@ export function MyRequestsTab() {
             >
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="text-sm font-medium tabular-nums text-slate-900">
+                  <span className="font-mono text-sm font-medium tabular-nums text-slate-900">
                     {loan.startDate} - {loan.endDate}
                   </span>
                   <LoanStatusBadge status={loan.status} />
@@ -276,7 +276,7 @@ export function IncomingRequestsTab() {
               >
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="text-sm font-medium tabular-nums text-slate-900">
+                    <span className="font-mono text-sm font-medium tabular-nums text-slate-900">
                       {loan.startDate} - {loan.endDate}
                     </span>
                     <LoanStatusBadge status={loan.status} />
