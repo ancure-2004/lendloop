@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PublicBoard } from "../components/PublicBoard";
@@ -50,7 +50,7 @@ describe("PublicBoard", () => {
     process.env.NEXT_PUBLIC_CONVEX_URL = originalConvexUrl;
   });
 
-  it("renders LendLoop header, tagline, available tools with Category labels, and Sign in CTA when logged out", () => {
+  it("renders Public Board header, available tools with Category labels, and Sign in CTA when logged out", () => {
     mockUseAuth.mockReturnValue({ isSignedIn: false });
     mockUseQuery.mockReturnValue([
       { _id: "tool_1", name: "Cordless Drill", category: "power_tools" },
@@ -59,15 +59,15 @@ describe("PublicBoard", () => {
 
     render(<PublicBoard />);
 
-    expect(screen.getByRole("heading", { name: "LendLoop" })).toBeInTheDocument();
     expect(
-      screen.getByText("Borrow what you need. Lend what you don't.")
+      screen.getByRole("heading", { name: "Public Board" })
     ).toBeInTheDocument();
 
-    expect(screen.getByText("Cordless Drill")).toBeInTheDocument();
-    expect(screen.getByText("Power Tools")).toBeInTheDocument();
-    expect(screen.getByText("Wheelbarrow")).toBeInTheDocument();
-    expect(screen.getByText("Garden")).toBeInTheDocument();
+    const list = screen.getByRole("list");
+    expect(within(list).getByText("Cordless Drill")).toBeInTheDocument();
+    expect(within(list).getByText("Power Tools")).toBeInTheDocument();
+    expect(within(list).getByText("Wheelbarrow")).toBeInTheDocument();
+    expect(within(list).getByText("Garden")).toBeInTheDocument();
 
     expect(
       screen.getByRole("button", { name: "Sign in to lend or borrow" })
@@ -117,8 +117,9 @@ describe("PublicBoard", () => {
 
     render(<PublicBoard />);
 
-    expect(screen.getByText("Camping Stove")).toBeInTheDocument();
-    expect(screen.getByText("Camping")).toBeInTheDocument();
+    const list = screen.getByRole("list");
+    expect(within(list).getByText("Camping Stove")).toBeInTheDocument();
+    expect(within(list).getByText("Camping")).toBeInTheDocument();
     expect(screen.queryByText(/Alice Neighbor/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/alice@example\.com/i)).not.toBeInTheDocument();
     expect(
