@@ -3,6 +3,7 @@
 import { ClerkProvider, useAuth } from "@clerk/nextjs";
 import { ConvexReactClient, useMutation } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
+import { MotionConfig } from "motion/react";
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { api } from "../../convex/_generated/api";
 
@@ -34,14 +35,16 @@ export function Providers({ children }: { children: ReactNode }) {
   }, [convexUrl]);
 
   if (!clerkKey || !convexClient) {
-    return <>{children}</>;
+    return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
   }
 
   return (
     <ClerkProvider publishableKey={clerkKey}>
       <ConvexProviderWithClerk client={convexClient} useAuth={useAuth}>
-        <UserSync />
-        {children}
+        <MotionConfig reducedMotion="user">
+          <UserSync />
+          {children}
+        </MotionConfig>
       </ConvexProviderWithClerk>
     </ClerkProvider>
   );
