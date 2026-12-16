@@ -40,7 +40,10 @@ function SiteNavbarContent({
   );
 
   return (
-    <header className="sticky top-0 z-30 border-b border-stone-200/80 bg-[#f6f3ec]/90 backdrop-blur-md">
+    <header
+      id="site-header"
+      className="sticky top-0 z-30 border-b border-stone-200/80 bg-[#f6f3ec]/90 text-slate-900 backdrop-blur-md transition-colors duration-300"
+    >
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-2.5">
         <Link
           href="/"
