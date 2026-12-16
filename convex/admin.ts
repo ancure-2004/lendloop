@@ -125,3 +125,109 @@ export const toggleTrustedLender = mutation({
     return { userId: args.userId, isTrustedLender };
   },
 });
+
+/**
+ * Updates a Member's displayName, role, or isTrustedLender status.
+ */
+export const updateUser = mutation({
+  args: {
+    userId: v.id("users"),
+    displayName: v.optional(v.string()),
+    role: v.optional(v.union(v.literal("admin"), v.literal("user"))),
+    isTrustedLender: v.optional(v.boolean()),
+  },
+  handler: async (ctx, args) => {
+    await requireAdminMember(ctx);
+    const member = await ctx.db.get(args.userId);
+    if (!member) {
+      throw new Error("Member not found");
+    }
+
+    const patch: Record<string, unknown> = {};
+    if (args.displayName !== undefined) patch.displayName = args.displayName.trim();
+    if (args.role !== undefined) patch.role = args.role;
+    if (args.isTrustedLender !== undefined) patch.isTrustedLender = args.isTrustedLender;
+
+    await ctx.db.patch(args.userId, patch);
+    return args.userId;
+  },
+});
+
+/**
+ * Deletes a Member, cancelling their active/pending Loans and removing their Tool Listings.
+ */
+export const deleteUser = mutation({
+  args: {
+    userId: v.id("users"),
+  },
+  handler: async (ctx, args) => {
+    const admin = await requireAdminMember(ctx);
+    if (admin._id === args.userId) {
+      throw new Error("Cannot delete your own admin account");
+    }
+    const member = await ctx.db.get(args.userId);
+    if (!member) {
+      throw new Error("Member not found");
+    }
+
+    const tools = await ctx.db
+      .query("tools")
+      .withIndex("by_owner", (q) => q.eq("ownerId", args.userId))
+      .collect();
+    for (const tool of tools) {
+      const toolLoans = await ctx.db
+        .query("loans")
+        .withIndex("by_tool", (q) => q.eq("toolId", tool._id))
+        .collect();
+      for (const loan of toolLoans) {
+        if (loan.status === "pending" || loan.status === "approved") {
+          await ctx.db.patch(loan._id, {
+            status: "cancelled",
+            cancelReason: REMOVED_BY_ADMIN,
+          });
+        }
+      }
+      await ctx.db.delete(tool._id);
+    }
+
+    const borrowedLoans = await ctx.db
+      .query("loans")
+      .withIndex("by_borrower", (q) => q.eq("borrowerId", args.userId))
+      .collect();
+    for (const loan of borrowedLoans) {
+      if (loan.status === "pending" || loan.status === "approved") {
+        await ctx.db.patch(loan._id, {
+          status: "cancelled",
+          cancelReason: "Member removed by admin",
+        });
+      }
+    }
+
+    await ctx.db.delete(args.userId);
+    return args.userId;
+  },
+});
+
+/**
+ * Cancels any pending or approved Loan on behalf of an Admin.
+ */
+export const cancelLoan = mutation({
+  args: {
+    loanId: v.id("loans"),
+  },
+  handler: async (ctx, args) => {
+    await requireAdminMember(ctx);
+    const loan = await ctx.db.get(args.loanId);
+    if (!loan) {
+      throw new Error("Loan not found");
+    }
+    if (loan.status !== "pending" && loan.status !== "approved") {
+      throw new Error("Only pending or approved loans can be cancelled");
+    }
+    await ctx.db.patch(args.loanId, {
+      status: "cancelled",
+      cancelReason: "Cancelled by admin",
+    });
+    return args.loanId;
+  },
+});

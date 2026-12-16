@@ -23,11 +23,11 @@ describe("convex/seed seedDemoData", () => {
     await t.mutation(internal.seed.seedDemoData, {});
 
     const { members } = await countRows(t);
-    expect(members).toBe(2);
+    expect(members).toBe(8);
 
     const board: PublicBoardRow[] = await t.query(api.tools.listPublic, {});
     expect(board.length).toBeGreaterThanOrEqual(5);
-    expect(board.length).toBeLessThanOrEqual(6);
+    expect(board.length).toBe(54);
 
     const categories = new Set(board.map((row) => row.category));
     expect(categories.size).toBeGreaterThanOrEqual(4);

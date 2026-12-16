@@ -16,7 +16,7 @@ import {
 import { AutomationActivityBadge, useLatestAutomationByLoan } from "./LoansTabs";
 
 interface AdminLoan {
-  _id: string;
+  _id: Id<"loans">;
   toolId: string;
   toolName: string | null;
   lenderId: string;
@@ -32,6 +32,7 @@ interface AdminLoan {
 interface AdminMember {
   _id: Id<"users">;
   displayName: string;
+  email?: string;
   role: "admin" | "user" | string;
   isTrustedLender?: boolean;
 }
@@ -44,16 +45,7 @@ interface AdminTool {
   lenderDisplayName?: string;
 }
 
-interface FailedAutomationEvent {
-  _id: string;
-  loanId: string;
-  eventType: string;
-  direction: string;
-  status: string;
-  workflowName?: string;
-  errorMessage?: string;
-  createdAt: number;
-}
+type AdminSection = "overview" | "users" | "listings" | "loans";
 
 export function AdminTab() {
   const loans = useQuery(api.admin.listAllLoans) as AdminLoan[] | undefined;
@@ -61,15 +53,26 @@ export function AdminTab() {
   const tools = useQuery(api.tools.listBrowse, {}) as AdminTool[] | undefined;
   const latestByLoan = useLatestAutomationByLoan();
   const failedEvents = useQuery(api.automation.listFailedEvents) as
-    | FailedAutomationEvent[]
+    | { _id: string; workflowName?: string; eventType: string; errorMessage?: string }[]
     | undefined;
 
   const toggleTrustedLender = useMutation(api.admin.toggleTrustedLender);
+  const updateUser = useMutation(api.admin.updateUser);
+  const deleteUser = useMutation(api.admin.deleteUser);
   const removeTool = useMutation(api.admin.removeTool);
+  const cancelLoan = useMutation(api.admin.cancelLoan);
 
+  const [section, setSection] = useState<AdminSection>("overview");
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
+  const [confirmRemoveToolId, setConfirmRemoveToolId] = useState<string | null>(null);
+  const [confirmDeleteUserId, setConfirmDeleteUserId] = useState<string | null>(null);
+  const [editingUserId, setEditingUserId] = useState<Id<"users"> | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editRole, setEditRole] = useState<"admin" | "user">("user");
   const [error, setError] = useState<string | null>(null);
+
+  const activeLoansCount = (loans ?? []).filter((l) => l.status === "approved").length;
+  const pendingLoansCount = (loans ?? []).filter((l) => l.status === "pending").length;
 
   async function handleToggleTrusted(userId: Id<"users">, currentValue: boolean) {
     setError(null);
@@ -83,11 +86,38 @@ export function AdminTab() {
     }
   }
 
+  async function handleSaveUser(userId: Id<"users">) {
+    setError(null);
+    setBusyId(userId);
+    try {
+      await updateUser({ userId, displayName: editName, role: editRole });
+      setEditingUserId(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update user.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleDeleteUser(userId: Id<"users">) {
+    setError(null);
+    setBusyId(userId);
+    try {
+      await deleteUser({ userId });
+      setConfirmDeleteUserId(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to delete user.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function handleRemoveTool(toolId: Id<"tools">) {
     setError(null);
     setBusyId(toolId);
     try {
       await removeTool({ toolId });
+      setConfirmRemoveToolId(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to remove Tool Listing.");
     } finally {
@@ -95,245 +125,324 @@ export function AdminTab() {
     }
   }
 
+  async function handleCancelLoan(loanId: Id<"loans">) {
+    setError(null);
+    setBusyId(loanId);
+    try {
+      await cancelLoan({ loanId });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to cancel loan.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  const navItems: { id: AdminSection; label: string; icon: string }[] = [
+    { id: "overview", label: "Overview", icon: "⊞" },
+    { id: "users", label: "Users", icon: "👤" },
+    { id: "listings", label: "Listings", icon: "📦" },
+    { id: "loans", label: "Loans", icon: "⇄" },
+  ];
+
   return (
-    <div className="space-y-8">
-      {error && (
-        <div
-          role="alert"
-          className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
-        >
-          {error}
-        </div>
-      )}
-
-      <section className="rounded-xl border border-stone-200 bg-white">
-        <div className="border-b border-stone-200 px-6 py-4">
-          <h2 className="text-base font-semibold text-slate-900">All Loans</h2>
-          <p className="mt-0.5 text-sm text-slate-600">
-            Overview of every Loan across the community.
-          </p>
+    <div className="flex min-h-[540px] flex-col overflow-hidden rounded-[26px] bg-[#08241b] p-2.5 text-[#0f172a] shadow-lg lg:flex-row">
+      {/* Dark Left Icon-Rail Sidebar */}
+      <aside className="flex shrink-0 items-center justify-between gap-2 px-3 py-2.5 text-white lg:w-48 lg:flex-col lg:items-stretch lg:justify-start lg:py-4">
+        <div className="flex items-center gap-2.5 px-2 lg:mb-6">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#f6f3ec] font-serif text-base font-bold text-[#08241b]">
+            LL
+          </div>
+          <span className="font-serif text-sm font-medium tracking-tight text-[#f6f3ec]">
+            Admin
+          </span>
         </div>
 
-        {loans === undefined ? (
-          <div className="px-6 py-8 text-sm text-slate-500">Loading Loans...</div>
-        ) : loans.length === 0 ? (
-          <div className="px-6 py-8 text-sm text-slate-500">No Loans recorded yet.</div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-stone-200 bg-stone-50 text-xs font-medium text-slate-600">
-                <tr>
-                  <th className="px-6 py-3">Tool Listing</th>
-                  <th className="px-6 py-3">Lender</th>
-                  <th className="px-6 py-3">Borrower</th>
-                  <th className="px-6 py-3">Dates</th>
-                  <th className="px-6 py-3">Loan Status</th>
-                  <th className="px-6 py-3">Cancel Reason</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-stone-200">
-                {loans.map((loan) => {
-                  const badgeStyle =
-                    LOAN_STATUS_BADGE_CLASSES[loan.status as LoanStatus] ??
-                    "border-stone-200 bg-stone-50 text-slate-700";
-                  return (
-                    <tr key={loan._id} className="hover:bg-stone-50/60">
-                      <td className="px-6 py-3 font-medium text-slate-900">
-                        {loan.toolName ?? (
-                          <span className="italic text-slate-500">Removed tool</span>
-                        )}
-                      </td>
-                      <td className="px-6 py-3 text-slate-700">
-                        {loan.lenderDisplayName ?? "Unknown"}
-                      </td>
-                      <td className="px-6 py-3 text-slate-700">
-                        {loan.borrowerDisplayName ?? "Unknown"}
-                      </td>
-                      <td className="px-6 py-3 font-mono tabular-nums text-slate-600">
-                        {loan.startDate} to {loan.endDate}
-                      </td>
-                      <td className="px-6 py-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span
-                            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${badgeStyle}`}
-                          >
-                            {LOAN_STATUS_LABELS[loan.status as LoanStatus] ?? loan.status}
-                          </span>
-                          <AutomationActivityBadge event={latestByLoan.get(loan._id)} />
-                        </div>
-                      </td>
-                      <td className="px-6 py-3 text-slate-600">
-                        {loan.cancelReason ?? "-"}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      <section className="rounded-xl border border-stone-200 bg-white">
-        <div className="border-b border-stone-200 px-6 py-4">
-          <h2 className="text-base font-semibold text-slate-900">
-            Failed Workflow Runs
-          </h2>
-          <p className="mt-0.5 text-sm text-slate-600">
-            Recent n8n automation errors and failed outbound notifications.
-          </p>
-        </div>
-
-        {failedEvents === undefined ? (
-          <div className="px-6 py-8 text-sm text-slate-500">
-            Loading failed workflow runs...
-          </div>
-        ) : failedEvents.length === 0 ? (
-          <div className="px-6 py-8 text-sm text-slate-500">
-            No failed workflow runs.
-          </div>
-        ) : (
-          <ul className="divide-y divide-stone-200">
-            {failedEvents.map((event) => (
-              <li
-                key={event._id}
-                className="flex flex-col gap-1 px-6 py-4 sm:flex-row sm:items-center sm:justify-between"
+        <nav className="flex gap-1 lg:flex-col">
+          {navItems.map((item) => {
+            const active = section === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setSection(item.id)}
+                className={`flex min-h-[40px] items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium transition-colors ${
+                  active
+                    ? "bg-[#143d2f] text-[#f6f3ec]"
+                    : "text-[#94a3b8] hover:bg-[#103529] hover:text-white"
+                }`}
               >
-                <div className="space-y-0.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-sm font-medium text-slate-900">
-                      {event.workflowName ?? event.eventType}
-                    </span>
-                    <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-800">
-                      Failed
-                    </span>
-                  </div>
-                  <p className="text-xs text-rose-700">
-                    {event.errorMessage ?? "Unknown error"}
-                  </p>
-                </div>
-                <span className="text-xs tabular-nums text-slate-500">
-                  {new Date(event.createdAt).toLocaleString()}
+                <span aria-hidden="true" className="text-base">
+                  {item.icon}
                 </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </aside>
 
-      <section className="rounded-xl border border-stone-200 bg-white">
-        <div className="border-b border-stone-200 px-6 py-4">
-          <h2 className="text-base font-semibold text-slate-900">Members</h2>
-          <p className="mt-0.5 text-sm text-slate-600">
-            Manage Trusted Lender recognition for community Members. Trusted Lender status
-            recognizes a Member for reliable lending history.
-          </p>
+      {/* Rounded Light Main Canvas */}
+      <div className="flex-1 overflow-y-auto rounded-[20px] bg-[#fcfbf7] p-5 lg:p-6">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-serif text-2xl font-normal tracking-tight text-[#0f172a]">
+              {navItems.find((n) => n.id === section)?.label}
+            </h2>
+            <p className="text-xs text-[#64748b]">
+              Neighborhood moderation, members, listings, and active loans.
+            </p>
+          </div>
         </div>
 
-        {members === undefined ? (
-          <div className="px-6 py-8 text-sm text-slate-500">Loading Members...</div>
-        ) : members.length === 0 ? (
-          <div className="px-6 py-8 text-sm text-slate-500">No Members found.</div>
-        ) : (
-          <ul className="divide-y divide-stone-200">
-            {members.map((member) => {
-              const isBusy = busyId === member._id;
-              return (
-                <li
-                  key={member._id}
-                  className="flex items-center justify-between gap-4 px-6 py-4"
+        {error && (
+          <div
+            role="alert"
+            className="mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-800"
+          >
+            {error}
+          </div>
+        )}
+
+        {/* OVERVIEW */}
+        {section === "overview" && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+              <div className="rounded-2xl bg-[#ede9fe] p-4">
+                <div className="text-xs font-medium text-[#475569]">Members</div>
+                <div className="mt-1 font-serif text-2xl font-medium text-[#0f172a]">
+                  {members?.length ?? 0}
+                </div>
+              </div>
+              <div className="rounded-2xl bg-[#dcfce7] p-4">
+                <div className="text-xs font-medium text-[#475569]">Tool Listings</div>
+                <div className="mt-1 font-serif text-2xl font-medium text-[#0f172a]">
+                  {tools?.length ?? 0}
+                </div>
+              </div>
+              <div className="rounded-2xl bg-[#fef3c7] p-4">
+                <div className="text-xs font-medium text-[#475569]">Active Loans</div>
+                <div className="mt-1 font-serif text-2xl font-medium text-[#0f172a]">
+                  {activeLoansCount}
+                </div>
+              </div>
+              <div className="rounded-2xl bg-[#e0f2fe] p-4">
+                <div className="text-xs font-medium text-[#475569]">Pending Requests</div>
+                <div className="mt-1 font-serif text-2xl font-medium text-[#0f172a]">
+                  {pendingLoansCount}
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-[#e5e0d5] bg-white p-4">
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="font-serif text-lg text-[#0f172a]">Recent Loans</h3>
+                <button
+                  type="button"
+                  onClick={() => setSection("loans")}
+                  className="text-xs font-medium text-[#047857] hover:underline"
                 >
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-slate-900">
-                        {member.displayName}
+                  View all
+                </button>
+              </div>
+              <div className="divide-y divide-[#e5e0d5]">
+                {(loans ?? []).slice(0, 5).map((loan) => (
+                  <div
+                    key={loan._id}
+                    className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
+                  >
+                    <div>
+                      <span className="font-medium text-[#0f172a]">
+                        {loan.toolName ?? "Removed tool"}
                       </span>
-                      {member.role === "admin" && (
-                        <span className="rounded-md border border-stone-200 bg-stone-100 px-2 py-0.5 text-xs font-medium text-slate-700">
-                          Admin
-                        </span>
+                      <span className="ml-2 text-xs text-[#64748b]">
+                        <span>{loan.borrowerDisplayName ?? "Member"}</span> →{" "}
+                        <span>{loan.lenderDisplayName ?? "Lender"}</span>
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <AutomationActivityBadge event={latestByLoan.get(loan._id)} />
+                      {loan.cancelReason && (
+                        <span className="text-xs text-rose-700">{loan.cancelReason}</span>
                       )}
-                      {member.isTrustedLender && (
-                        <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800">
-                          Trusted Lender
-                        </span>
-                      )}
+                      <span className="font-mono text-xs text-[#64748b]">
+                        {loan.startDate} – {loan.endDate}
+                      </span>
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-xs font-medium ${
+                          LOAN_STATUS_BADGE_CLASSES[loan.status as LoanStatus] ??
+                          "border-stone-200 bg-stone-50 text-slate-600"
+                        }`}
+                      >
+                        {LOAN_STATUS_LABELS[loan.status as LoanStatus] ?? loan.status}
+                      </span>
                     </div>
                   </div>
+                ))}
+              </div>
+            </div>
 
-                  <button
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() =>
-                      handleToggleTrusted(member._id, Boolean(member.isTrustedLender))
-                    }
-                    className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors disabled:opacity-50 ${
-                      member.isTrustedLender
-                        ? "border-stone-300 bg-white text-slate-700 hover:bg-stone-50"
-                        : "border-emerald-700 bg-emerald-700 text-white hover:bg-emerald-800"
-                    }`}
-                  >
-                    {member.isTrustedLender
-                      ? "Revoke Trusted Lender"
-                      : "Grant Trusted Lender"}
-                  </button>
-                </li>
+            <div className="rounded-2xl border border-[#e5e0d5] bg-white p-4">
+              <h3 className="mb-2 font-serif text-lg text-[#0f172a]">
+                Failed Workflow Runs
+              </h3>
+              {!failedEvents || failedEvents.length === 0 ? (
+                <p className="text-xs text-[#64748b]">No failed workflow runs.</p>
+              ) : (
+                <div className="divide-y divide-[#e5e0d5]">
+                  {failedEvents.map((ev) => (
+                    <div key={ev._id} className="flex flex-wrap items-center gap-2 py-2 text-xs text-rose-700">
+                      <span className="font-medium">{ev.workflowName ?? ev.eventType}</span>
+                      {ev.errorMessage && <span>{ev.errorMessage}</span>}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* USERS */}
+        {section === "users" && (
+          <div className="divide-y divide-[#e5e0d5] rounded-2xl border border-[#e5e0d5] bg-white">
+            {(members ?? []).map((member) => {
+              const isEditing = editingUserId === member._id;
+              const isConfirmDelete = confirmDeleteUserId === member._id;
+              return (
+                <div
+                  key={member._id}
+                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                >
+                  {isEditing ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="text"
+                        value={editName}
+                        onChange={(e) => setEditName(e.target.value)}
+                        className="rounded-lg border border-[#d4cdc0] px-2.5 py-1 text-sm"
+                      />
+                      <select
+                        value={editRole}
+                        onChange={(e) => setEditRole(e.target.value as "admin" | "user")}
+                        className="rounded-lg border border-[#d4cdc0] px-2.5 py-1 text-sm"
+                      >
+                        <option value="user">Member</option>
+                        <option value="admin">Admin</option>
+                      </select>
+                      <button
+                        type="button"
+                        disabled={busyId === member._id}
+                        onClick={() => handleSaveUser(member._id)}
+                        className="rounded-lg bg-[#047857] px-3 py-1 text-xs font-medium text-white"
+                      >
+                        Save
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setEditingUserId(null)}
+                        className="rounded-lg border border-[#d4cdc0] px-3 py-1 text-xs font-medium text-[#475569]"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium text-[#0f172a]">
+                          {member.displayName}
+                        </span>
+                        <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[0.7rem] font-medium text-[#475569]">
+                          {member.role}
+                        </span>
+                      </div>
+                      {member.email && (
+                        <div className="text-xs text-[#64748b]">{member.email}</div>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={busyId === member._id}
+                      onClick={() =>
+                        handleToggleTrusted(member._id, Boolean(member.isTrustedLender))
+                      }
+                      className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                        member.isTrustedLender
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                          : "border-[#d4cdc0] bg-white text-[#475569]"
+                      }`}
+                    >
+                      {member.isTrustedLender ? "Trusted Lender ✓" : "Make Trusted Lender"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingUserId(member._id);
+                        setEditName(member.displayName);
+                        setEditRole(member.role === "admin" ? "admin" : "user");
+                      }}
+                      className="rounded-full border border-[#d4cdc0] px-3 py-1 text-xs font-medium text-[#0f172a] hover:bg-stone-50"
+                    >
+                      Edit
+                    </button>
+                    {isConfirmDelete ? (
+                      <button
+                        type="button"
+                        disabled={busyId === member._id}
+                        onClick={() => handleDeleteUser(member._id)}
+                        className="rounded-full bg-rose-600 px-3 py-1 text-xs font-medium text-white"
+                      >
+                        Confirm Delete
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteUserId(member._id)}
+                        className="rounded-full border border-rose-200 px-3 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50"
+                      >
+                        Delete
+                      </button>
+                    )}
+                  </div>
+                </div>
               );
             })}
-          </ul>
-        )}
-      </section>
-
-      <section className="rounded-xl border border-stone-200 bg-white">
-        <div className="border-b border-stone-200 px-6 py-4">
-          <h2 className="text-base font-semibold text-slate-900">Tool Listings</h2>
-          <p className="mt-0.5 text-sm text-slate-600">
-            Remove any Tool Listing if needed; active Loans are cancelled automatically.
-          </p>
-        </div>
-
-        {tools === undefined ? (
-          <div className="px-6 py-8 text-sm text-slate-500">Loading Tool Listings...</div>
-        ) : tools.length === 0 ? (
-          <div className="px-6 py-8 text-sm text-slate-500">
-            No Tool Listings available.
           </div>
-        ) : (
-          <ul className="divide-y divide-stone-200">
-            {tools.map((tool) => {
-              const isBusy = busyId === tool._id;
+        )}
+
+        {/* LISTINGS */}
+        {section === "listings" && (
+          <div className="divide-y divide-[#e5e0d5] rounded-2xl border border-[#e5e0d5] bg-white">
+            {(tools ?? []).map((tool) => {
+              const isConfirm = confirmRemoveToolId === tool._id;
               return (
-                <li
+                <div
                   key={tool._id}
-                  className="flex items-center justify-between gap-4 px-6 py-4"
+                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
                 >
                   <div>
-                    <div className="text-sm font-medium text-slate-900">{tool.name}</div>
-                    <div className="mt-0.5 text-xs text-slate-600">
+                    <div className="font-medium text-[#0f172a]">{tool.name}</div>
+                    <div className="text-xs text-[#64748b]">
                       {CATEGORY_LABELS[tool.category as Category] ?? tool.category} ·{" "}
-                      {CONDITION_LABELS[tool.condition as Condition] ?? tool.condition}
-                      {tool.lenderDisplayName ? ` · Lender: ${tool.lenderDisplayName}` : ""}
+                      {CONDITION_LABELS[tool.condition as Condition] ?? tool.condition} · Listed by{" "}
+                      {tool.lenderDisplayName ?? "Member"}
                     </div>
                   </div>
-
-                  {confirmRemoveId === tool._id ? (
+                  {isConfirm ? (
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        disabled={isBusy}
-                        onClick={() => {
-                          setConfirmRemoveId(null);
-                          void handleRemoveTool(tool._id);
-                        }}
-                        className="rounded-lg bg-rose-700 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-rose-800 disabled:opacity-50"
+                        disabled={busyId === tool._id}
+                        onClick={() => handleRemoveTool(tool._id)}
+                        className="rounded-full bg-rose-600 px-3 py-1 text-xs font-medium text-white"
                       >
                         Confirm remove
                       </button>
                       <button
                         type="button"
-                        disabled={isBusy}
-                        onClick={() => setConfirmRemoveId(null)}
-                        className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-stone-50 disabled:opacity-50"
+                        onClick={() => setConfirmRemoveToolId(null)}
+                        className="rounded-full border border-[#d4cdc0] px-3 py-1 text-xs font-medium text-[#475569]"
                       >
                         Cancel
                       </button>
@@ -341,19 +450,64 @@ export function AdminTab() {
                   ) : (
                     <button
                       type="button"
-                      disabled={isBusy}
-                      onClick={() => setConfirmRemoveId(tool._id)}
-                      className="rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-50 disabled:opacity-50"
+                      onClick={() => setConfirmRemoveToolId(tool._id)}
+                      className="rounded-full border border-rose-200 px-3 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50"
                     >
                       Remove listing
                     </button>
                   )}
-                </li>
+                </div>
               );
             })}
-          </ul>
+          </div>
         )}
-      </section>
+
+        {/* LOANS */}
+        {section === "loans" && (
+          <div className="divide-y divide-[#e5e0d5] rounded-2xl border border-[#e5e0d5] bg-white">
+            {(loans ?? []).map((loan) => {
+              const canCancel = loan.status === "pending" || loan.status === "approved";
+              return (
+                <div
+                  key={loan._id}
+                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
+                >
+                  <div>
+                    <div className="font-medium text-[#0f172a]">
+                      {loan.toolName ?? "Removed tool"}
+                    </div>
+                    <div className="text-xs text-[#64748b]">
+                      Borrower: {loan.borrowerDisplayName ?? "Member"} · Lender:{" "}
+                      {loan.lenderDisplayName ?? "Lender"} · Return by {loan.endDate}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <AutomationActivityBadge event={latestByLoan.get(loan._id)} />
+                    <span
+                      className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                        LOAN_STATUS_BADGE_CLASSES[loan.status as LoanStatus] ??
+                        "border-stone-200 bg-stone-50 text-slate-600"
+                      }`}
+                    >
+                      {LOAN_STATUS_LABELS[loan.status as LoanStatus] ?? loan.status}
+                    </span>
+                    {canCancel && (
+                      <button
+                        type="button"
+                        disabled={busyId === loan._id}
+                        onClick={() => handleCancelLoan(loan._id)}
+                        className="rounded-full border border-rose-200 px-3 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50"
+                      >
+                        Cancel Request
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

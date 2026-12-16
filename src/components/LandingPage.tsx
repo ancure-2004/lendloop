@@ -386,7 +386,11 @@ function LandingPageContent({
       Go to Dashboard
     </Link>
   ) : hasClerk ? (
-    <SignInButton mode="modal">
+    <SignInButton
+      mode="modal"
+      forceRedirectUrl="/dashboard"
+      fallbackRedirectUrl="/dashboard"
+    >
       <button
         type="button"
         onMouseMove={handleRippleMove}

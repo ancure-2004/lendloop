@@ -28,7 +28,11 @@ function SiteNavbarContent({
       Dashboard
     </Link>
   ) : hasClerk ? (
-    <SignInButton mode="modal">
+    <SignInButton
+      mode="modal"
+      forceRedirectUrl="/dashboard"
+      fallbackRedirectUrl="/dashboard"
+    >
       <button type="button" className={CTA_CLASS}>
         Sign in
       </button>

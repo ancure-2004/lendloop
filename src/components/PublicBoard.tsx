@@ -64,7 +64,11 @@ function PublicBoardContent({
       </span>
     )
   ) : hasClerk ? (
-    <SignInButton mode="modal">
+    <SignInButton
+      mode="modal"
+      forceRedirectUrl="/dashboard"
+      fallbackRedirectUrl="/dashboard"
+    >
       <button
         type="button"
         className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#047857] px-4 py-2 text-[0.84rem] font-medium text-white transition-colors hover:bg-[#065f46]"
@@ -496,7 +500,11 @@ function PublicBoardContent({
                   Book This Tool
                 </button>
               ) : hasClerk ? (
-                <SignUpButton mode="modal">
+                <SignUpButton
+                  mode="modal"
+                  forceRedirectUrl="/dashboard"
+                  fallbackRedirectUrl="/dashboard"
+                >
                   <button
                     type="button"
                     className="w-full rounded-[14px] bg-[#047857] py-3.5 text-[0.96rem] font-semibold text-white transition-colors hover:bg-[#065f46]"

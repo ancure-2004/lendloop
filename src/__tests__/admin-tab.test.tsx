@@ -196,6 +196,7 @@ describe("Dashboard Admin Tab (role-gated)", () => {
     expect(screen.getAllByText("Carol").length).toBeGreaterThanOrEqual(1);
 
     // Toggle Trusted Lender
+    fireEvent.click(screen.getByRole("button", { name: /Users/i }));
     const toggleBtn = screen.getByRole("button", { name: /Trusted Lender/i });
     fireEvent.click(toggleBtn);
     expect(toggleTrustedLenderMock).toHaveBeenCalledWith({
@@ -204,6 +205,7 @@ describe("Dashboard Admin Tab (role-gated)", () => {
     });
 
     // Remove Tool Listing
+    fireEvent.click(screen.getByRole("button", { name: /Listings/i }));
     const removeBtn = screen.getByRole("button", { name: /Remove listing/i });
     fireEvent.click(removeBtn);
     const confirmRemoveBtn = screen.getByRole("button", { name: /Confirm remove/i });

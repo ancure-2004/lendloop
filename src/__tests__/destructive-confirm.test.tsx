@@ -110,6 +110,7 @@ describe("Destructive Removal Confirmation", () => {
 
     render(<AdminTab />);
 
+    fireEvent.click(screen.getByRole("button", { name: /Listings/i }));
     fireEvent.click(screen.getByRole("button", { name: "Remove listing" }));
     expect(removeAdminToolMock).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Confirm remove" })).toBeInTheDocument();
