@@ -7,6 +7,8 @@ import type { Id } from "../../convex/_generated/dataModel";
 import {
   CATEGORY_LABELS,
   CONDITION_LABELS,
+  LOAN_STATUS_BADGE_CLASSES,
+  LOAN_STATUS_LABELS,
   type Category,
   type Condition,
   type LoanStatus,
@@ -53,22 +55,6 @@ interface FailedAutomationEvent {
   createdAt: number;
 }
 
-const LOAN_STATUS_LABELS: Record<string, string> = {
-  pending: "Pending",
-  approved: "Approved",
-  declined: "Declined",
-  returned: "Returned",
-  cancelled: "Cancelled",
-};
-
-const STATUS_BADGE_STYLES: Record<string, string> = {
-  pending: "border-amber-200 bg-amber-50 text-amber-800",
-  approved: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  declined: "border-stone-200 bg-stone-100 text-slate-600",
-  returned: "border-slate-200 bg-slate-100 text-slate-700",
-  cancelled: "border-rose-200 bg-rose-50 text-rose-800",
-};
-
 export function AdminTab() {
   const loans = useQuery(api.admin.listAllLoans) as AdminLoan[] | undefined;
   const members = useQuery(api.users.listMembers) as AdminMember[] | undefined;
@@ -82,6 +68,7 @@ export function AdminTab() {
   const removeTool = useMutation(api.admin.removeTool);
 
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function handleToggleTrusted(userId: Id<"users">, currentValue: boolean) {
@@ -147,7 +134,7 @@ export function AdminTab() {
               <tbody className="divide-y divide-stone-200">
                 {loans.map((loan) => {
                   const badgeStyle =
-                    STATUS_BADGE_STYLES[loan.status] ??
+                    LOAN_STATUS_BADGE_CLASSES[loan.status as LoanStatus] ??
                     "border-stone-200 bg-stone-50 text-slate-700";
                   return (
                     <tr key={loan._id} className="hover:bg-stone-50/60">
@@ -162,7 +149,7 @@ export function AdminTab() {
                       <td className="px-6 py-3 text-slate-700">
                         {loan.borrowerDisplayName ?? "Unknown"}
                       </td>
-                      <td className="px-6 py-3 tabular-nums text-slate-600">
+                      <td className="px-6 py-3 font-mono tabular-nums text-slate-600">
                         {loan.startDate} to {loan.endDate}
                       </td>
                       <td className="px-6 py-3">
@@ -170,7 +157,7 @@ export function AdminTab() {
                           <span
                             className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${badgeStyle}`}
                           >
-                            {LOAN_STATUS_LABELS[loan.status] ?? loan.status}
+                            {LOAN_STATUS_LABELS[loan.status as LoanStatus] ?? loan.status}
                           </span>
                           <AutomationActivityBadge event={latestByLoan.get(loan._id)} />
                         </div>
@@ -238,7 +225,8 @@ export function AdminTab() {
         <div className="border-b border-stone-200 px-6 py-4">
           <h2 className="text-base font-semibold text-slate-900">Members</h2>
           <p className="mt-0.5 text-sm text-slate-600">
-            Manage Trusted Lender recognition for community Members.
+            Manage Trusted Lender recognition for community Members. Trusted Lender status
+            recognizes a Member for reliable lending history.
           </p>
         </div>
 
@@ -328,14 +316,38 @@ export function AdminTab() {
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    disabled={isBusy}
-                    onClick={() => handleRemoveTool(tool._id)}
-                    className="rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-50 disabled:opacity-50"
-                  >
-                    Remove listing
-                  </button>
+                  {confirmRemoveId === tool._id ? (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => {
+                          setConfirmRemoveId(null);
+                          void handleRemoveTool(tool._id);
+                        }}
+                        className="rounded-lg bg-rose-700 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-rose-800 disabled:opacity-50"
+                      >
+                        Confirm remove
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => setConfirmRemoveId(null)}
+                        className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-stone-50 disabled:opacity-50"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => setConfirmRemoveId(tool._id)}
+                      className="rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-50 disabled:opacity-50"
+                    >
+                      Remove listing
+                    </button>
+                  )}
                 </li>
               );
             })}

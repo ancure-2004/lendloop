@@ -136,6 +136,7 @@ describe("MyListingsTab", () => {
 
     const deleteButtons = screen.getAllByRole("button", { name: "Delete" });
     await user.click(deleteButtons[0]);
+    await user.click(screen.getByRole("button", { name: "Confirm delete" }));
 
     await waitFor(() => {
       expect(mockRemoveTool).toHaveBeenCalledWith({ toolId: "tool_1" });

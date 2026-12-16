@@ -51,6 +51,7 @@ export function MyListingsTab() {
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   function openAddForm() {
@@ -325,14 +326,38 @@ export function MyListingsTab() {
                 >
                   Edit
                 </button>
-                <button
-                  type="button"
-                  disabled={deletingId === tool._id}
-                  onClick={() => handleDelete(tool._id)}
-                  className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-800 hover:bg-rose-100 disabled:opacity-50"
-                >
-                  {deletingId === tool._id ? "Deleting..." : "Delete"}
-                </button>
+                {confirmDeleteId === tool._id ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={deletingId === tool._id}
+                      onClick={() => {
+                        setConfirmDeleteId(null);
+                        void handleDelete(tool._id);
+                      }}
+                      className="rounded-lg bg-rose-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-800 disabled:opacity-50"
+                    >
+                      {deletingId === tool._id ? "Deleting..." : "Confirm delete"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deletingId === tool._id}
+                      onClick={() => setConfirmDeleteId(null)}
+                      className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-stone-50 disabled:opacity-50"
+                    >
+                      Cancel
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={deletingId === tool._id}
+                    onClick={() => setConfirmDeleteId(tool._id)}
+                    className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-800 hover:bg-rose-100 disabled:opacity-50"
+                  >
+                    {deletingId === tool._id ? "Deleting..." : "Delete"}
+                  </button>
+                )}
               </div>
             </div>
           ))}
