@@ -34,6 +34,7 @@ function PublicBoardContent({
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedTool, setSelectedTool] = useState<PublicToolItem | null>(null);
   const [showMap, setShowMap] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
 
   const filteredTools = useMemo(() => {
     if (!tools) return undefined;
@@ -215,34 +216,68 @@ function PublicBoardContent({
         </div>
       )}
 
-      <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Category filter">
+      <div className="relative mt-6 flex items-center gap-3">
+        <div className="flex flex-1 items-center gap-2 rounded-full border border-stone-300 bg-[#fcfbf7] px-4 py-1.5">
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search tools by name..."
+            aria-label="Search tools"
+            className="min-h-[38px] w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none"
+          />
           <button
             type="button"
-            onClick={() => setSelectedCategory("all")}
-            className={`min-h-[44px] rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-              selectedCategory === "all"
+            onClick={() => setFilterOpen((o) => !o)}
+            className={`min-h-[36px] shrink-0 rounded-full px-4 text-xs font-medium transition-colors ${
+              selectedCategory !== "all"
                 ? "bg-slate-900 text-white"
-                : "border border-stone-200 bg-[#fcfbf7] text-slate-700 hover:bg-stone-100"
+                : "border border-stone-200 bg-[#f6f3ec] text-slate-800 hover:bg-stone-200"
             }`}
           >
-            All
+            Filter ▾
           </button>
-          {CATEGORY_OPTIONS.map(([cat, label]) => (
+        </div>
+
+        {filterOpen && (
+          <div
+            role="group"
+            aria-label="Category filter"
+            className="absolute right-0 top-14 z-30 flex w-72 flex-wrap gap-2 rounded-2xl border border-stone-200 bg-[#fcfbf7] p-4 shadow-xl"
+          >
             <button
-              key={cat}
               type="button"
-              onClick={() => setSelectedCategory(cat)}
-              className={`min-h-[44px] rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-                selectedCategory === cat
+              onClick={() => {
+                setSelectedCategory("all");
+                setFilterOpen(false);
+              }}
+              className={`min-h-[36px] rounded-full px-3 text-xs font-medium ${
+                selectedCategory === "all"
                   ? "bg-slate-900 text-white"
-                  : "border border-stone-200 bg-[#fcfbf7] text-slate-700 hover:bg-stone-100"
+                  : "border border-stone-200 bg-white text-slate-700"
               }`}
             >
-              {label}
+              All
             </button>
-          ))}
-        </div>
+            {CATEGORY_OPTIONS.map(([cat, label]) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => {
+                  setSelectedCategory(cat);
+                  setFilterOpen(false);
+                }}
+                className={`min-h-[36px] rounded-full px-3 text-xs font-medium ${
+                  selectedCategory === cat
+                    ? "bg-slate-900 text-white"
+                    : "border border-stone-200 bg-white text-slate-700"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
 
         <select
           aria-label="Category"
@@ -257,15 +292,6 @@ function PublicBoardContent({
             </option>
           ))}
         </select>
-
-        <input
-          type="search"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search tools by name..."
-          aria-label="Search tools"
-          className="min-h-[44px] w-full rounded-full border border-stone-300 bg-[#fcfbf7] px-4 py-2 text-sm text-slate-900 placeholder:text-slate-500 focus:border-emerald-700 focus:outline-none sm:w-64"
-        />
       </div>
 
       {filteredTools === undefined ? (

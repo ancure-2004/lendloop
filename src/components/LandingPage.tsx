@@ -26,32 +26,51 @@ const FEATURED_CATEGORIES: Category[] = [
   "electronics",
 ];
 
+const HERO_TILES: { cat: Category; x: number; y: number; rot: number }[] = [
+  { cat: "power_tools", x: -34, y: -26, rot: -8 },
+  { cat: "garden", x: 34, y: -24, rot: 7 },
+  { cat: "kitchen", x: -38, y: 6, rot: 5 },
+  { cat: "camping", x: 38, y: 8, rot: -6 },
+  { cat: "automotive", x: -26, y: 31, rot: -4 },
+  { cat: "electronics", x: 26, y: 31, rot: 6 },
+];
+
 const WALKTHROUGH_STEPS = [
   {
     num: "01 / SPOT IT",
     title: "Browse",
     description:
       "See real tools available on your block without creating an account first. No endless feeds, just what is ready to borrow.",
+    bg: "#fcfbf7",
+    penColor: "#047857",
   },
   {
     num: "02 / LOCK DATES",
     title: "Request exact dates",
     description:
       "Pick your dates. Never double-booked—already-approved dates are automatically locked out.",
+    bg: "#e7f1eb",
+    penColor: "#d95d39",
   },
   {
     num: "03 / PICK IT UP",
     title: "Follow the pin down the street",
     description:
       "Once approved, get the exact pickup pin and walking route to your neighbor's door with a handover code.",
+    bg: "#f6efe0",
+    penColor: "#d97706",
   },
   {
     num: "04 / RETURN",
     title: "Borrow & return",
     description:
       "Once your project is done, mark the loan returned so the next neighbor can book it right away.",
+    bg: "#f7ebe6",
+    penColor: "#0284c7",
   },
 ];
+
+const GUITAR_NOTES = [164.81, 196.0, 220.0, 246.94, 293.66, 329.63, 392.0];
 
 function LandingPageContent({
   isSignedIn,
@@ -63,7 +82,9 @@ function LandingPageContent({
   tools: PublicToolItem[] | undefined;
 }) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
   const [activeStep, setActiveStep] = useState(0);
+  const [soundEnabled, setSoundEnabled] = useState(true);
   const [hoverImg, setHoverImg] = useState<string | null>(null);
   const [hoverPos, setHoverPos] = useState({ x: 0, y: 0 });
 
@@ -78,11 +99,50 @@ function LandingPageContent({
     return counts;
   }, [tools]);
 
+  const playPluck = (freq: number) => {
+    if (!soundEnabled || typeof window === "undefined") return;
+    const Ctx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (!Ctx) return;
+    if (!audioCtxRef.current) audioCtxRef.current = new Ctx();
+    const ctx = audioCtxRef.current;
+    if (ctx.state === "suspended") void ctx.resume();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.12, now);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.85);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.88);
+  };
+
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
     const mm = gsap.matchMedia();
     if (mm && typeof mm.add === "function") {
       mm.add("(prefers-reduced-motion: no-preference)", () => {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const tileEls = document.querySelectorAll(".hero-tool-tile");
+        tileEls.forEach((tile, i) => {
+          const s = HERO_TILES[i];
+          if (s) {
+            gsap.to(tile, {
+              x: (s.x / 100) * vw,
+              y: (s.y / 100) * vh,
+              rotation: s.rot,
+              duration: 0.6,
+              ease: "power2.out",
+            });
+          }
+        });
+
         gsap.fromTo(
           ".hero-stagger",
           { y: 20, opacity: 0 },
@@ -98,7 +158,7 @@ function LandingPageContent({
   const primaryCta = isSignedIn ? (
     <Link
       href="/dashboard"
-      className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-emerald-700 px-7 py-3 text-sm font-medium text-white transition-colors hover:bg-emerald-800"
+      className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-emerald-700 px-7 py-3 text-sm font-medium text-white transition-colors hover:bg-slate-900"
     >
       Go to Dashboard
     </Link>
@@ -106,7 +166,7 @@ function LandingPageContent({
     <SignInButton mode="modal">
       <button
         type="button"
-        className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-emerald-700 px-7 py-3 text-sm font-medium text-white transition-colors hover:bg-emerald-800"
+        className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-emerald-700 px-7 py-3 text-sm font-medium text-white transition-colors hover:bg-slate-900"
       >
         Sign in to lend or borrow
       </button>
@@ -114,7 +174,7 @@ function LandingPageContent({
   ) : (
     <Link
       href="/dashboard"
-      className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-emerald-700 px-7 py-3 text-sm font-medium text-white transition-colors hover:bg-emerald-800"
+      className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-emerald-700 px-7 py-3 text-sm font-medium text-white transition-colors hover:bg-slate-900"
     >
       Sign in to lend or borrow
     </Link>
@@ -124,8 +184,21 @@ function LandingPageContent({
     <div ref={rootRef} className="min-h-screen bg-[#f6f3ec] text-slate-900">
       <SiteNavbar />
 
-      {/* ACT 1: LIVING LOOP HERO */}
-      <section className="relative flex min-h-[82vh] items-center justify-center overflow-hidden px-6 py-20">
+      <button
+        type="button"
+        onClick={() => {
+          const next = !soundEnabled;
+          setSoundEnabled(next);
+          if (next) playPluck(329.63);
+        }}
+        className="fixed bottom-5 right-6 z-40 inline-flex items-center gap-1.5 rounded-full border border-stone-300 bg-[#fcfbf7]/90 px-3.5 py-2 font-mono text-xs text-slate-900 shadow-lg backdrop-blur-md"
+      >
+        <span>{soundEnabled ? "🔊" : "🔇"}</span>
+        <span>{soundEnabled ? "Sound: On" : "Sound: Off"}</span>
+      </button>
+
+      {/* ACT 1: LIVING LOOP HERO WITH 6 FLOATING TOOL TILES */}
+      <section className="relative flex min-h-[90vh] items-center justify-center overflow-hidden px-6 py-20">
         <svg
           className="pointer-events-none absolute w-[min(520px,78vw)] opacity-10"
           viewBox="0 0 36 22"
@@ -137,6 +210,23 @@ function LandingPageContent({
         >
           <path d="M4 17C4 9.5 11 5 18 11C25 17 32 12.5 32 5" />
         </svg>
+
+        {HERO_TILES.map((t) => (
+          <div
+            key={t.cat}
+            aria-hidden="true"
+            className="hero-tool-tile pointer-events-none absolute hidden h-28 w-28 overflow-hidden rounded-2xl border border-stone-200 bg-[#fcfbf7] p-2 shadow-xl md:block"
+          >
+            <div className="relative h-full w-full overflow-hidden rounded-xl">
+              <Image
+                src={categoryImage(t.cat)}
+                alt=""
+                fill
+                className="object-cover"
+              />
+            </div>
+          </div>
+        ))}
 
         <div className="relative z-10 mx-auto max-w-3xl text-center">
           <h1 className="hero-stagger font-serif text-5xl leading-[0.98] tracking-tight text-slate-900 sm:text-7xl">
@@ -151,7 +241,7 @@ function LandingPageContent({
             {primaryCta}
             <Link
               href="/board"
-              className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-stone-300 bg-[#fcfbf7] px-7 py-3 text-sm font-medium text-slate-900 transition-colors hover:border-slate-900"
+              className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-stone-300 bg-[#fcfbf7] px-7 py-3 text-sm font-medium text-slate-900 transition-colors hover:bg-[#08241b] hover:text-white"
             >
               Browse Public Board
             </Link>
@@ -159,8 +249,12 @@ function LandingPageContent({
         </div>
       </section>
 
-      {/* ACT 2: STICKY IPHONE WALKTHROUGH */}
-      <section data-testid="section-lifecycle" className="border-t border-stone-200 bg-[#fcfbf7] py-20">
+      {/* ACT 2: STICKY IPHONE WALKTHROUGH + DYNAMIC BG */}
+      <section
+        data-testid="section-lifecycle"
+        className="border-t border-stone-200 py-20 transition-colors duration-500"
+        style={{ backgroundColor: WALKTHROUGH_STEPS[activeStep].bg }}
+      >
         <div className="mx-auto max-w-6xl px-6">
           <h2 className="max-w-xl font-serif text-3xl leading-tight tracking-tight text-slate-900 sm:text-5xl">
             Four quiet steps from shelf to project and back.
@@ -183,7 +277,7 @@ function LandingPageContent({
                   <span className="font-mono text-xs text-[#d95d39]">
                     {s.num}
                   </span>
-                  <h3 className="mt-2 font-serif text-2xl text-slate-900">
+                  <h3 className="mt-2 font-serif text-2xl text-slate-900 underline decoration-2 underline-offset-4" style={{ textDecorationColor: activeStep === idx ? s.penColor : "transparent" }}>
                     {s.title}
                   </h3>
                   <p className="mt-2 max-w-md text-sm leading-relaxed text-slate-600">
@@ -194,9 +288,9 @@ function LandingPageContent({
             </div>
 
             <div className="sticky top-28 flex justify-center">
-              <div className="relative h-[500px] w-[256px] rounded-[40px] bg-[#161514] p-2.5 shadow-2xl">
+              <div className="relative h-[510px] w-[262px] rounded-[40px] bg-[#161514] p-2.5 shadow-2xl">
                 <div className="mx-auto mb-2 h-5 w-20 rounded-full bg-black" />
-                <div className="flex h-[450px] flex-col justify-between rounded-[32px] bg-[#f6f3ec] p-4">
+                <div className="flex h-[460px] flex-col justify-between rounded-[32px] bg-[#f6f3ec] p-4">
                   <div>
                     <span className="font-mono text-[10px] text-slate-500">
                       {WALKTHROUGH_STEPS[activeStep].num}
@@ -228,8 +322,11 @@ function LandingPageContent({
         </div>
       </section>
 
-      {/* ACT 3: ARCORD-STYLE CATEGORY INDEX */}
-      <section data-testid="section-categories" className="border-t border-stone-200 bg-[#f6f3ec] py-20">
+      {/* ACT 3: ARCORD-STYLE CATEGORY INDEX + MUSICAL GUITAR STRINGS */}
+      <section
+        data-testid="section-categories"
+        className="border-t border-stone-200 bg-[#f6f3ec] py-20"
+      >
         <div className="mx-auto max-w-6xl px-6">
           <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
             <h2 className="max-w-lg font-serif text-3xl leading-tight tracking-tight text-slate-900 sm:text-5xl">
@@ -248,7 +345,10 @@ function LandingPageContent({
               <Link
                 key={cat}
                 href={`/board?category=${cat}`}
-                onMouseEnter={() => setHoverImg(categoryImage(cat))}
+                onMouseEnter={() => {
+                  setHoverImg(categoryImage(cat));
+                  playPluck(GUITAR_NOTES[idx % GUITAR_NOTES.length]);
+                }}
                 onMouseMove={(e) =>
                   setHoverPos({ x: e.clientX + 24, y: e.clientY - 24 })
                 }
@@ -287,7 +387,10 @@ function LandingPageContent({
       )}
 
       {/* ACT 4: TERRACOTTA + DEEP FOREST PRIVACY */}
-      <section data-testid="section-stats" className="bg-[#d95d39] py-16 text-[#fcfbf7]">
+      <section
+        data-testid="section-stats"
+        className="bg-[#d95d39] py-16 text-[#fcfbf7]"
+      >
         <div className="mx-auto grid max-w-6xl gap-8 px-6 sm:grid-cols-3">
           <div>
             <div className="font-serif text-5xl text-[#e8a838]">13 min</div>
@@ -310,7 +413,10 @@ function LandingPageContent({
         </div>
       </section>
 
-      <section data-testid="section-trust" className="bg-emerald-950 py-20 text-[#f6f3ec]">
+      <section
+        data-testid="section-trust"
+        className="bg-emerald-950 py-20 text-[#f6f3ec]"
+      >
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 lg:grid-cols-2">
           <h2 className="font-serif text-4xl leading-tight sm:text-5xl">
             Share the tool.
@@ -339,7 +445,7 @@ function LandingPageContent({
           {primaryCta}
           <Link
             href="/board"
-            className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-stone-300 bg-[#fcfbf7] px-7 py-3 text-sm font-medium text-slate-900 hover:border-slate-900"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-stone-300 bg-[#fcfbf7] px-7 py-3 text-sm font-medium text-slate-900 hover:bg-[#08241b] hover:text-white"
           >
             Browse Public Board
           </Link>
