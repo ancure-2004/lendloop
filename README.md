@@ -23,11 +23,9 @@
   </p>
 </div>
 
----
+## DEMO
 
-## Demo
-
-<!-- Paste screen recording here -->
+https://github.com/user-attachments/assets/fae3352f-a392-4a7d-8398-364010691edc
 
 ---
 

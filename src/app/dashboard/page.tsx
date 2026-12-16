@@ -109,6 +109,12 @@ const isConfigured = Boolean(
 function ConfiguredDashboard() {
   const currentUser = useQuery(api.users.currentUser);
   const incomingLoans = useQuery(api.loans?.listIncoming);
+  const approveLoan = useMutation(
+    (api.loans as Record<string, unknown>)?.approve as Parameters<typeof useMutation>[0]
+  );
+  const declineLoan = useMutation(
+    (api.loans as Record<string, unknown>)?.decline as Parameters<typeof useMutation>[0]
+  );
   const pendingIncomingCount = incomingLoans
     ? incomingLoans.filter((loan) => loan.status === "pending").length
     : 0;
@@ -116,6 +122,8 @@ function ConfiguredDashboard() {
     <DashboardShell
       isAdmin={currentUser?.role === "admin"}
       pendingIncomingCount={pendingIncomingCount}
+      approveLoan={approveLoan}
+      declineLoan={declineLoan}
     />
   );
 }
@@ -130,9 +138,13 @@ export default function DashboardPage() {
 function DashboardShell({
   isAdmin,
   pendingIncomingCount,
+  approveLoan,
+  declineLoan,
 }: {
   isAdmin: boolean;
   pendingIncomingCount: number;
+  approveLoan?: (args: { loanId: string }) => Promise<unknown>;
+  declineLoan?: (args: { loanId: string }) => Promise<unknown>;
 }) {
   const [activeTab, setActiveTab] = useState<DashboardTab>("browse");
   const [stageFilter, setStageFilter] = useState<StageFilter>("all");
@@ -144,14 +156,6 @@ function DashboardShell({
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [newToolName, setNewToolName] = useState("");
   const [newToolCat, setNewToolCat] = useState("Power Tools");
-
-  // Convex mutations with safe fallback when unconfigured or mocked
-  const approveLoan = useMutation(
-    (api.loans as Record<string, unknown>)?.approve as Parameters<typeof useMutation>[0]
-  );
-  const declineLoan = useMutation(
-    (api.loans as Record<string, unknown>)?.decline as Parameters<typeof useMutation>[0]
-  );
 
   const tabRefs = useRef<Partial<Record<DashboardTab, HTMLButtonElement | null>>>({});
   const tabs = isAdmin
