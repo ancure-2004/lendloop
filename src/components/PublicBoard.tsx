@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { SignInButton, useAuth } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
@@ -171,12 +172,13 @@ function PublicBoardContent({
                 key={tool._id}
                 className="overflow-hidden rounded-lg border border-stone-200 bg-white"
               >
-                <div className="aspect-[4/3] w-full border-b border-stone-200 bg-stone-100">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                <div className="relative aspect-[4/3] w-full border-b border-stone-200 bg-stone-100">
+                  <Image
                     src={categoryImage(tool.category)}
                     alt={CATEGORY_LABELS[tool.category]}
-                    className="h-full w-full object-cover"
+                    fill
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                    className="object-cover"
                   />
                 </div>
                 <div className="flex items-center justify-between gap-2 p-4">
