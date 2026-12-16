@@ -43,10 +43,14 @@ vi.mock("next/image", () => ({
   default: ({
     src,
     alt,
+    fill: _fill,
+    priority: _priority,
     ...props
   }: {
     src: string;
     alt: string;
+    fill?: boolean;
+    priority?: boolean;
     [key: string]: unknown;
   }) => <img src={src} alt={alt} {...props} />,
 }));
