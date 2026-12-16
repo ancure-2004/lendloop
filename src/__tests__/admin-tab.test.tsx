@@ -206,6 +206,8 @@ describe("Dashboard Admin Tab (role-gated)", () => {
     // Remove Tool Listing
     const removeBtn = screen.getByRole("button", { name: /Remove listing/i });
     fireEvent.click(removeBtn);
+    const confirmRemoveBtn = screen.getByRole("button", { name: /Confirm remove/i });
+    fireEvent.click(confirmRemoveBtn);
     expect(removeToolMock).toHaveBeenCalledWith({ toolId: "t1" });
   });
 });
