@@ -250,6 +250,7 @@ export function BrowseToolsTab() {
                       </button>
                     ) : (
                       <form
+                        noValidate
                         onSubmit={(e) => handleSubmit(e, tool._id)}
                         className="space-y-3"
                       >
