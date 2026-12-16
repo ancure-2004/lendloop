@@ -141,30 +141,87 @@ export function AdminTab({
     }
   }
 
-  const navItems: { id: AdminSection; label: string; icon: string }[] = [
-    { id: "overview", label: "Overview", icon: "⊞" },
-    { id: "users", label: "Users", icon: "👤" },
-    { id: "listings", label: "Listings", icon: "📦" },
-    { id: "loans", label: "Loans", icon: "⇄" },
+  const navItems: { id: AdminSection; label: string; icon: React.ReactNode }[] = [
+    {
+      id: "overview",
+      label: "Overview",
+      icon: (
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+      ),
+    },
+    {
+      id: "users",
+      label: "Users",
+      icon: (
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+      ),
+    },
+    {
+      id: "listings",
+      label: "Listings",
+      icon: (
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="m7.5 4.27 9 5.15" />
+          <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+          <path d="m3.3 7 8.7 5 8.7-5" />
+          <path d="M12 22V12" />
+        </svg>
+      ),
+    },
+    {
+      id: "loans",
+      label: "Loans",
+      icon: (
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="m17 2 4 4-4 4" />
+          <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
+          <path d="m7 22-4-4 4-4" />
+          <path d="M21 13v1a4 4 0 0 1-4 4H3" />
+        </svg>
+      ),
+    },
     ...(mySpaceContent
-      ? [{ id: "my_space" as const, label: "My Space", icon: "🏠" }]
+      ? [
+          {
+            id: "my_space" as const,
+            label: "My Space",
+            icon: (
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                <polyline points="9 22 9 12 15 12 15 22" />
+              </svg>
+            ),
+          },
+        ]
       : []),
   ];
 
   return (
-    <div className="flex min-h-[540px] flex-col overflow-hidden rounded-[26px] bg-[#08241b] p-2.5 text-[#0f172a] shadow-lg lg:flex-row">
-      {/* Dark Left Icon-Rail Sidebar */}
-      <aside className="flex shrink-0 items-center justify-between gap-2 px-3 py-2.5 text-white lg:w-48 lg:flex-col lg:items-stretch lg:justify-start lg:py-4">
-        <div className="flex items-center gap-2.5 px-2 lg:mb-6">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#f6f3ec] font-serif text-base font-bold text-[#08241b]">
-            LL
+    <div className="flex min-h-0 flex-1 flex-col gap-4 text-[#0f172a] lg:flex-row">
+      {/* Sleek Compact Dark Forest Sidebar */}
+      <aside className="flex shrink-0 items-center justify-between gap-2 rounded-2xl bg-[#08241b] px-3.5 py-3 text-white lg:w-52 lg:flex-col lg:items-stretch lg:justify-start lg:py-5">
+        <div className="flex items-center gap-2.5 px-2 lg:mb-5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#f6f3ec] text-[#08241b]">
+            <svg width="20" height="13" viewBox="0 0 36 22" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" aria-hidden="true">
+              <path d="M4 17C4 9.5 11 5 18 11C25 17 32 12.5 32 5" />
+            </svg>
           </div>
           <span className="font-serif text-sm font-medium tracking-tight text-[#f6f3ec]">
-            Admin
+            Admin Console
           </span>
         </div>
 
-        <nav className="flex gap-1 lg:flex-col">
+        <nav className="flex gap-1 overflow-x-auto lg:flex-col">
           {navItems.map((item) => {
             const active = section === item.id;
             return (
@@ -172,15 +229,13 @@ export function AdminTab({
                 key={item.id}
                 type="button"
                 onClick={() => setSection(item.id)}
-                className={`flex min-h-[40px] items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium transition-colors ${
+                className={`flex min-h-[40px] items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2 text-left text-sm font-medium transition-colors ${
                   active
                     ? "bg-[#143d2f] text-[#f6f3ec]"
                     : "text-[#94a3b8] hover:bg-[#103529] hover:text-white"
                 }`}
               >
-                <span aria-hidden="true" className="text-base">
-                  {item.icon}
-                </span>
+                {item.icon}
                 <span>{item.label}</span>
               </button>
             );
@@ -188,8 +243,8 @@ export function AdminTab({
         </nav>
       </aside>
 
-      {/* Rounded Light Main Canvas */}
-      <div className="flex-1 overflow-y-auto rounded-[20px] bg-[#fcfbf7] p-5 lg:p-6">
+      {/* Clean Rounded Main Canvas */}
+      <div className="no-scrollbar flex-1 overflow-y-auto rounded-2xl border border-[#e5e0d5] bg-[#fcfbf7] p-5 lg:p-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-serif text-2xl font-normal tracking-tight text-[#0f172a]">
@@ -352,18 +407,23 @@ export function AdminTab({
                       </button>
                     </div>
                   ) : (
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-[#0f172a]">
-                          {member.displayName}
-                        </span>
-                        <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[0.7rem] font-medium text-[#475569]">
-                          {member.role}
-                        </span>
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#e2ede6] font-serif text-sm font-semibold text-[#08241b]">
+                        {(member.displayName || "?").charAt(0).toUpperCase()}
                       </div>
-                      {member.email && (
-                        <div className="text-xs text-[#64748b]">{member.email}</div>
-                      )}
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium text-[#0f172a]">
+                            {member.displayName}
+                          </span>
+                          <span className="rounded-full bg-[#f6f3ec] px-2 py-0.5 text-[0.7rem] font-medium text-[#475569]">
+                            {member.role}
+                          </span>
+                        </div>
+                        {member.email && (
+                          <div className="text-xs text-[#64748b]">{member.email}</div>
+                        )}
+                      </div>
                     </div>
                   )}
 
