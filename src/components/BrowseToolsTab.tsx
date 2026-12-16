@@ -33,6 +33,7 @@ const CATEGORY_OPTIONS = Object.entries(CATEGORY_LABELS) as [
 
 export function BrowseToolsTab() {
   const [selectedCategory, setSelectedCategory] = useState<Category | "">("");
+  const [searchQuery, setSearchQuery] = useState("");
   const [activeToolId, setActiveToolId] = useState<string | null>(null);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -40,12 +41,23 @@ export function BrowseToolsTab() {
   const [submitting, setSubmitting] = useState(false);
   const [requestedToolId, setRequestedToolId] = useState<string | null>(null);
 
+  const todayIso = new Date().toISOString().slice(0, 10);
+
   const currentUser = useQuery(api.users.currentUser, {});
   const tools = useQuery(
     api.tools.listBrowse,
     selectedCategory ? { category: selectedCategory } : {}
   ) as BrowseToolRow[] | undefined;
   const requestLoan = useMutation(api.loans.request);
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredTools = tools?.filter((tool) => {
+    if (!normalizedQuery) return true;
+    return (
+      tool.name.toLowerCase().includes(normalizedQuery) ||
+      tool.description.toLowerCase().includes(normalizedQuery)
+    );
+  });
 
   function openRequestForm(toolId: string) {
     setActiveToolId(toolId);
@@ -105,7 +117,15 @@ export function BrowseToolsTab() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            type="search"
+            aria-label="Search tools"
+            placeholder="Search tools..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-700 focus:outline-none focus:ring-1 focus:ring-emerald-700"
+          />
           <label
             htmlFor="browse-category-filter"
             className="text-sm font-medium text-slate-700"
@@ -130,7 +150,7 @@ export function BrowseToolsTab() {
         </div>
       </div>
 
-      {tools === undefined ? (
+      {filteredTools === undefined ? (
         <div
           aria-label="Loading tool listings"
           className="grid gap-4 sm:grid-cols-2"
@@ -142,20 +162,22 @@ export function BrowseToolsTab() {
             />
           ))}
         </div>
-      ) : tools.length === 0 ? (
+      ) : filteredTools.length === 0 ? (
         <div className="rounded-xl border border-stone-200 bg-white p-8 text-center">
           <p className="text-sm font-medium text-slate-900">
             No Tool Listings found
           </p>
           <p className="mt-1 text-sm text-slate-600">
-            {selectedCategory
-              ? "Try selecting All Categories to see more tools."
-              : "Check back soon as neighbors publish new Tool Listings."}
+            {normalizedQuery
+              ? "Try a different search term or clear the search filter."
+              : selectedCategory
+                ? "Try selecting All Categories to see more tools."
+                : "Check back soon as neighbors publish new Tool Listings."}
           </p>
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
-          {tools.map((tool) => {
+          {filteredTools.map((tool) => {
             const isOwnTool = currentUser?._id === tool.ownerId;
             const isFormOpen = activeToolId === tool._id;
             const wasRequested = requestedToolId === tool._id;
@@ -228,6 +250,7 @@ export function BrowseToolsTab() {
                       </button>
                     ) : (
                       <form
+                        noValidate
                         onSubmit={(e) => handleSubmit(e, tool._id)}
                         className="space-y-3"
                       >
@@ -242,6 +265,7 @@ export function BrowseToolsTab() {
                             <input
                               id={`start-${tool._id}`}
                               type="date"
+                              min={todayIso}
                               value={startDate}
                               onChange={(e) => setStartDate(e.target.value)}
                               className="mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-sm tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none focus:ring-1 focus:ring-emerald-700"
@@ -257,6 +281,7 @@ export function BrowseToolsTab() {
                             <input
                               id={`end-${tool._id}`}
                               type="date"
+                              min={startDate || todayIso}
                               value={endDate}
                               onChange={(e) => setEndDate(e.target.value)}
                               className="mt-1 block w-full rounded-md border border-stone-300 bg-white px-2.5 py-1.5 text-sm tabular-nums text-slate-900 focus:border-emerald-700 focus:outline-none focus:ring-1 focus:ring-emerald-700"
