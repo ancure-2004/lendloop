@@ -248,72 +248,8 @@ function DashboardShell({
   const selectedItem =
     filteredItems.find((item) => item.id === selectedId) || filteredItems[0];
 
-  return (
-    <div className="min-h-screen bg-[#f6f3ec] text-[#0f172a] lg:h-screen lg:overflow-hidden">
-      <div className="mx-auto flex h-full w-full max-w-[1440px] flex-col gap-[14px] px-4 py-3.5 pb-12 lg:px-6 lg:pb-[18px]">
-        {/* Unified Top Bar */}
-        <header className="flex items-center justify-between gap-4">
-          <div className="flex shrink-0 items-center gap-3.5">
-            <nav className="inline-flex items-center gap-5" aria-label="Primary">
-              <Link
-                href="/board"
-                className="relative py-1 text-[0.88rem] font-medium text-[#475569] transition-colors hover:text-[#0f172a]"
-              >
-                Public Board
-              </Link>
-              <Link
-                href="/dashboard"
-                className="relative py-1 text-[0.88rem] font-medium text-[#0f172a] after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:bg-current"
-              >
-                Dashboard
-              </Link>
-            </nav>
-          </div>
-
-          <form
-            onSubmit={handleSearchSubmit}
-            className="flex h-10 w-full max-w-md min-w-0 items-center gap-2 rounded-full border border-[#d4cdc0] bg-[#fcfbf7] px-4"
-          >
-            <svg
-              width="15"
-              height="15"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              className="shrink-0 text-[#64748b]"
-              aria-hidden="true"
-            >
-              <circle cx="11" cy="11" r="7" />
-              <path d="M21 21l-4.35-4.35" />
-            </svg>
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search neighborhood tools..."
-              aria-label="Search tools"
-              className="w-full border-none bg-transparent text-[0.9rem] text-[#0f172a] outline-none placeholder:text-[#64748b]"
-            />
-          </form>
-
-          <div className="flex shrink-0 items-center gap-2.5">
-            {isConfigured ? (
-              <UserButton />
-            ) : (
-              <div
-                className="inline-flex items-center gap-2 rounded-full border border-[#e5e0d5] bg-[#fcfbf7] py-1 pl-1 pr-3 text-[0.84rem] font-medium"
-                title="Clerk Account"
-              >
-                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#08241b] text-[0.74rem] font-semibold text-white">
-                  A
-                </span>
-                <span>Aman ▾</span>
-              </div>
-            )}
-          </div>
-        </header>
-
+  const personalWorkspace = (
+    <>
         {/* TOP HALF: Week Schedule + My Shelf */}
         <section className="grid grid-cols-1 gap-[18px] lg:grid-cols-[1fr_1.15fr]">
           {/* Week Schedule Card */}
@@ -672,6 +608,80 @@ function DashboardShell({
             )}
           </div>
         </section>
+    </>
+  );
+
+  return (
+    <div className="min-h-screen bg-[#f6f3ec] text-[#0f172a] lg:h-screen lg:overflow-hidden">
+      <div className="mx-auto flex h-full w-full max-w-[1440px] flex-col gap-[14px] px-4 py-3.5 pb-12 lg:px-6 lg:pb-[18px]">
+        {/* Unified Top Bar */}
+        <header className="flex items-center justify-between gap-4">
+          <div className="flex shrink-0 items-center gap-3.5">
+            <nav className="inline-flex items-center gap-5" aria-label="Primary">
+              <Link
+                href="/board"
+                className="relative py-1 text-[0.88rem] font-medium text-[#475569] transition-colors hover:text-[#0f172a]"
+              >
+                Public Board
+              </Link>
+              <Link
+                href="/dashboard"
+                className="relative py-1 text-[0.88rem] font-medium text-[#0f172a] after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:bg-current"
+              >
+                Dashboard
+              </Link>
+            </nav>
+          </div>
+
+          <form
+            onSubmit={handleSearchSubmit}
+            className="flex h-10 w-full max-w-md min-w-0 items-center gap-2 rounded-full border border-[#d4cdc0] bg-[#fcfbf7] px-4"
+          >
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              className="shrink-0 text-[#64748b]"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="M21 21l-4.35-4.35" />
+            </svg>
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search neighborhood tools..."
+              aria-label="Search tools"
+              className="w-full border-none bg-transparent text-[0.9rem] text-[#0f172a] outline-none placeholder:text-[#64748b]"
+            />
+          </form>
+
+          <div className="flex shrink-0 items-center gap-2.5">
+            {isConfigured ? (
+              <UserButton />
+            ) : (
+              <div
+                className="inline-flex items-center gap-2 rounded-full border border-[#e5e0d5] bg-[#fcfbf7] py-1 pl-1 pr-3 text-[0.84rem] font-medium"
+                title="Clerk Account"
+              >
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#08241b] text-[0.74rem] font-semibold text-white">
+                  A
+                </span>
+                <span>Aman ▾</span>
+              </div>
+            )}
+          </div>
+        </header>
+
+        {isAdmin && isConfigured ? (
+          <AdminTab mySpaceContent={personalWorkspace} />
+        ) : (
+          personalWorkspace
+        )}
       </div>
 
       {/* Mobile Bottom Sheet */}

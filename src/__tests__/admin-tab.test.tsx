@@ -184,9 +184,7 @@ describe("Dashboard Admin Tab (role-gated)", () => {
 
     render(<DashboardPage />);
 
-    const adminTab = screen.getByRole("tab", { name: "Admin" });
-    expect(adminTab).toBeInTheDocument();
-    fireEvent.click(adminTab);
+    expect(screen.getAllByText("Overview").length).toBeGreaterThanOrEqual(1);
 
     // Loans table
     expect(screen.getAllByText("Cordless Drill").length).toBeGreaterThanOrEqual(1);

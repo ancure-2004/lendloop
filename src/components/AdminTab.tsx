@@ -45,9 +45,13 @@ interface AdminTool {
   lenderDisplayName?: string;
 }
 
-type AdminSection = "overview" | "users" | "listings" | "loans";
+type AdminSection = "overview" | "users" | "listings" | "loans" | "my_space";
 
-export function AdminTab() {
+export function AdminTab({
+  mySpaceContent,
+}: {
+  mySpaceContent?: React.ReactNode;
+} = {}) {
   const loans = useQuery(api.admin.listAllLoans) as AdminLoan[] | undefined;
   const members = useQuery(api.users.listMembers) as AdminMember[] | undefined;
   const tools = useQuery(api.tools.listBrowse, {}) as AdminTool[] | undefined;
@@ -142,6 +146,9 @@ export function AdminTab() {
     { id: "users", label: "Users", icon: "👤" },
     { id: "listings", label: "Listings", icon: "📦" },
     { id: "loans", label: "Loans", icon: "⇄" },
+    ...(mySpaceContent
+      ? [{ id: "my_space" as const, label: "My Space", icon: "🏠" }]
+      : []),
   ];
 
   return (
@@ -506,6 +513,10 @@ export function AdminTab() {
               );
             })}
           </div>
+        )}
+        {/* MY SPACE */}
+        {section === "my_space" && mySpaceContent && (
+          <div className="space-y-4">{mySpaceContent}</div>
         )}
       </div>
     </div>
